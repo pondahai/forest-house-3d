@@ -9,10 +9,14 @@ float houseAO(vec3 p,vec3 n){vec3 q=p+n*.06;float a=1.,s=.13;
   if(q.y<3.06){s+=win(q,n,vec3(-5.4,1.4,-.6),.75)+win(q,n,vec3(-1.2,1.2,-.6),.7)+win(q,n,vec3(-6.7,1.4,-2.8),1.1)+win(q,n,vec3(-.2,1.5,-4.),.25);}
   else{s+=win(q,n,vec3(-5.4,4.5,-.6),.75)+win(q,n,vec3(-6.7,4.5,-2.8),1.1)+win(q,n,vec3(-.2,4.5,-2.),.5)+win(q,n,vec3(-1.5,5.1,-6.6),.35);}
   return min(1.,s);}
+
+ if(q.z<-6.8&&q.z>-9.06&&q.y>-.02&&q.y<2.72){
+  if(q.x>-6.53&&q.x<-4.77){s+=win(q,n,vec3(-6.6,1.8,-7.94),.5)+win(q,n,vec3(-5.65,2.6,-7.6),.5)+win(q,n,vec3(-6.05,1.2,-6.6),.2);return min(1.,s*.68);}
+  if(q.x>-3.23&&q.x<-.62){s+=win(q,n,vec3(-2.07,1.6,-9.15),.7)+win(q,n,vec3(-.55,1.6,-7.9),.5)+win(q,n,vec3(-1.9,2.6,-7.6),.5)+win(q,n,vec3(-1.04,1.2,-6.6),.2);return min(1.,s*.68);}}
  if(q.z<.25&&q.z>-6.9&&q.x<.02&&q.x>-9.3){
   a*=mix(.55,1.,smoothstep(0.,1.5,6.17-q.y)+step(6.17,q.y));
   bool ub=q.x<-4.45&&q.y<2.98&&(q.x<-6.85||q.z>-.52);if(ub)a*=mix(.45,1.,smoothstep(0.,2.2,2.98-q.y))*(q.z<-.3?.8:1.);
-  if(q.y<-.2)a*=.45;
+  if(q.y<-.2&&!(q.x<-6.95&&q.z<-4.85))a*=.45;
   if(q.x>-2.43&&q.x<-.35&&q.y<2.56&&q.z>-.55)a*=mix(.55,1.,smoothstep(0.,1.3,2.56-q.y));}
  return clamp(a,0.,1.);}
 `;
@@ -51,7 +55,7 @@ vec3 nonPerturbedNormal=normal;`)
 {vec3 wn=normalize(cross(dFdx(vWP),dFdy(vWP)));float h=abs(wn.x)>.5?vWP.z:vWP.x+3.1;bool vert=abs(wn.y)<.5;
  float bl=texture2D(uN,vec2(h,vWP.y+(vert?0.:vWP.z))*.093).g,b2=texture2D(uN,vec2(h,vWP.y+(vert?0.:vWP.z))*.37+.3).r,st=texture2D(uN,vec2(h*.42,vWP.y*.035)).b,s2=texture2D(uN,vec2(h*1.3+.2,vWP.y*.05)).r;
  vec3 c=diffuseColor.rgb;c*=mix(.70,1.22,bl)*mix(.86,1.12,b2);
- bool ext=!(vWP.x>-6.58&&vWP.x<-.32&&vWP.z>-6.56&&vWP.z<-.76&&vWP.y>-.05&&vWP.y<6.2);
+ bool ext=!(vWP.x>-6.58&&vWP.x<-.32&&vWP.z>-6.56&&vWP.z<-.76&&vWP.y>-.05&&vWP.y<6.2)&&!(vWP.z<-6.8&&vWP.z>-9.05&&vWP.y<2.71&&vWP.y>-.05&&((vWP.x>-6.51&&vWP.x<-4.79)||(vWP.x>-3.21&&vWP.x<-.64)));
  if(ext){if(vert){float t1=smoothstep(3.2,0.,6.47-vWP.y),t2=smoothstep(2.4,0.,3.15-vWP.y)*step(vWP.y,3.15);
    float k=smoothstep(.45,.72,st)*.8+smoothstep(.5,.75,s2)*.5;c*=1.-.42*clamp(k*(t1*.9+t2*.75+.15),0.,1.);
    c=mix(c,vec3(.62,.6,.55),smoothstep(.62,.8,texture2D(uN,vec2(h*.8+.5,vWP.y*.04)).g)*.22);

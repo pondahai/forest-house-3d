@@ -1,7 +1,7 @@
 // ============ 植栽配置 ============
 const _M=new T.Matrix4,_Q=new T.Quaternion,_E=new T.Euler,_C=new T.Color;
-function inst(scene,geo,mat,list,{cast=true,recv=true,split=0}={}){
-  if(!list.length)return;const g={};for(const o of list){const k=split?floor((atan2(o.z,o.x)+PI)/(2*PI)*split*.9999):0;(g[k]??=[]).push(o)}
+function inst(scene,geo,mat,list,{cast=true,recv=true,split=0,clr=.12}={}){
+  list=list.filter(o=>o.y>2.6||!rearClear(o.x,o.z,clr));if(!list.length)return;const g={};for(const o of list){const k=split?floor((atan2(o.z,o.x)+PI)/(2*PI)*split*.9999):0;(g[k]??=[]).push(o)}
   for(const k in g){const l=g[k].sort((a,b)=>hypot(a.x-1,a.z-4)-hypot(b.x-1,b.z-4)),m=new T.InstancedMesh(geo,mat,l.length);l.forEach((o,i)=>{_E.set(o.tx||0,o.ry??0,o.tz||0,'YXZ');const s=o.s??1;_M.compose(V(o.x,o.y,o.z),_Q.setFromEuler(_E),V(s*(o.sx||1),s*(o.sy||1),s*(o.sx||1)));m.setMatrixAt(i,_M);const c=o.c||[1,1,1];m.setColorAt(i,_C.setRGB(...c))});m.renderOrder=1+Math.round(l.reduce((s,o)=>s+hypot(o.x,o.z-3),0)/l.length);m.castShadow=cast;m.receiveShadow=recv;m.computeBoundingSphere();scene.add(m)}}
 const houseD=(x,z)=>max(-W-x,x-0,-D-z,z+REC),balcD=(x,z)=>max(-BX-x,x+W,-4.75-z,z-BZ),deckD=(x,z)=>max(-3.1-x,x-1.35,-.5-z,z-2.5);
 const solid=(x,z)=>min(houseD(x,z),balcD(x,z),deckD(x,z));
@@ -12,7 +12,7 @@ function topLimit(x,z){let l=99;const a=angL(x,z),r=hypot(x-CAM.x,z-CAM.z);
   if(a>(r>300?65:57.5)&&a<75&&r<620)l=min(l,3.31-.047*r-(r<9?.75:.1));
   const b=atan2(-9-x,-2-z)*180/PI,q=hypot(x+9,z+2);if(b>46&&b<98&&q<130&&x<-9)l=min(l,3.0-.07*q-(q<8?.6:0));
   return l}
-function scatter(n,r0,r1,ok,cb){let k=0;for(let i=0;i<n*8&&k<n;i++){const a=R()*6.283,r=sqrt(lerp(r0*r0,r1*r1,R())),x=-1.5+cos(a)*r,z=.5+sin(a)*r;if(!ok(x,z,r))continue;cb(x,TH(x,z),z,r);k++}}
+function scatter(n,r0,r1,ok,cb){let k=0;for(let i=0;i<n*8&&k<n;i++){const a=R()*6.283,r=sqrt(lerp(r0*r0,r1*r1,R())),x=-1.5+cos(a)*r,z=.5+sin(a)*r;pathSet=SEG0;const y=ok(x,z,r);pathSet=SEG;if(!y)continue;cb(x,TH(x,z),z,r);k++}}
 function plantAll(scene,M,G){
   const add=(k,o)=>(L[k]??=[]).push(o),L={};
   // ---- 樹種 ----
@@ -29,7 +29,7 @@ function plantAll(scene,M,G){
   seed(101);
   scatter(58,9,27,(x,z)=>{const p=pd(x,z);if(p[0]<1.5||solid(x,z)<3.1||near(x,z,3.0))return 0;const ca=angL(x,z);if(hypot(x-CAM.x,z-CAM.z)<9&&ca>-25&&ca<100)return 0;const t=TH(x,z);return t+13<topLimit(x,z)},(x,y,z)=>{used.push([x,z]);const k=['A','A2','B','B2','Cc'][floor(R()*5)];T_(k,x,z,rr(.72,1.12),R()*6.28,{c:leafTint(.13),tz:rn()*.07})});
   scatter(90,6.5,24,(x,z)=>pd(x,z)[0]>1.0&&solid(x,z)>1.5&&!near(x,z,1.5)&&TH(x,z)+3.4<topLimit(x,z),(x,y,z)=>{used.push([x,z]);T_(R()<.5?'S':'S2',x,z,rr(.6,1.05),R()*6.28,{c:leafTint(.14),tz:rn()*.12})});
-  for(const k in TY){const l=L['T'+k];if(l){inst(scene,TY[k].wood,M.bark,l.map(o=>({...o,c:undefined})),{split:l.length>8?5:0});inst(scene,TY[k].leaf,M.veg,l,{split:l.length>8?5:0})}}
+  for(const k in TY){const l=L['T'+k];if(l){inst(scene,TY[k].wood,M.bark,l.map(o=>({...o,c:undefined})),{split:l.length>8?5:0,clr:.7});inst(scene,TY[k].leaf,M.veg,l,{split:l.length>8?5:0,clr:.7})}}
   // ---- 中景林 ----
   seed(103);const mid=[[],[],[]];scatter(560,26,96,(x,z)=>!near(x,z,3.6)&&TH(x,z)+12.5<topLimit(x,z)&&!(x>62||z>70),(x,y,z)=>{used.push([x,z]);mid[floor(R()*3)].push({x,y:y-.3,z,s:rr(.7,1.15),ry:R()*6.28,c:leafTint(.16)})});
   mid.forEach((l,i)=>{inst(scene,MD[i].wood,M.bark,l.map(o=>({...o,c:undefined})),{cast:false,recv:false,split:8});inst(scene,MD[i].leaf,M.veg,l,{cast:false,recv:false,split:8})});
@@ -42,9 +42,9 @@ function plantAll(scene,M,G){
   bl.forEach(([x,z,k],i)=>add('BM'+k,{x,y:TH(x,z),z,s:rr(.9,1.08),ry:[.35,.9,.2,.6,1.0][i],c:leafTint(.08)}));BM.forEach((b,i)=>{inst(scene,b.wood,M.stem,(L['BM'+i]||[]).map(o=>({...o,c:undefined})));inst(scene,b.leaf,M.veg,L['BM'+i]||[])});
   // ---- 樹蕨 ----
   const TF=[treeFern({seed:3,h:1.25,L:1.75,n:15}),treeFern({seed:4,h:2.3,L:2.0,n:17}),treeFern({seed:8,h:.5,L:1.45,n:12})],tf=[[],[],[]];
-  for(const[k,x,z,s,ry]of[[0,-2.75,7.45,.92,.3],[2,-4.9,6.6,1,1],[0,-5.6,8.0,.95,2],[1,4.0,1.0,.95,.7],[0,5.0,5.8,1.0,2],[2,3.5,3.0,1.05,1.4],[1,4.4,-2.0,1,3],[0,3.9,-5.2,1.1,.2],[1,-9.9,6.5,.8,1],[0,-13.0,-3.2,.85,2],[2,-13.2,.8,.9,2],[0,-5.0,-11,1,1],[1,2.6,-10.8,1,2.2],[0,4.7,9.8,1,1.2],[2,.6,10.6,.9,2],[0,-8,-11.4,.9,3]])tf[k].push({x,y:TH(x,z),z,s,ry,c:leafTint(.07)});
+  for(const[k,x,z,s,ry]of[[0,-2.75,7.45,.92,.3],[2,-4.9,6.6,1,1],[0,-5.6,8.0,.95,2],[1,4.0,1.0,.95,.7],[0,5.0,5.8,1.0,2],[2,3.5,3.0,1.05,1.4],[1,4.4,-2.0,1,3],[0,3.9,-5.2,1.1,.2],[1,-9.9,6.5,.8,1],[0,-13.0,-3.2,.85,2],[2,-13.2,.8,.9,2],[0,-5.0,-12.7,1,1],[1,2.6,-10.8,1,2.2],[0,4.7,9.8,1,1.2],[2,.6,10.6,.9,2],[0,-8,-11.4,.9,3]])tf[k].push({x,y:TH(x,z),z,s,ry,c:leafTint(.07)});
   seed(109);scatter(46,8,30,(x,z)=>pd(x,z)[0]>1.9&&solid(x,z)>2.2&&TH(x,z)+2.6<topLimit(x,z),(x,y,z)=>tf[floor(R()*3)].push({x,y,z,s:rr(.75,1.15),ry:R()*6.28,c:leafTint(.12)}));
-  TF.forEach((g,i)=>{inst(scene,g.wood,M.bark,tf[i].map(o=>({...o,c:undefined})));inst(scene,g.leaf,M.veg,tf[i])});
+  TF.forEach((g,i)=>{inst(scene,g.wood,M.bark,tf[i].map(o=>({...o,c:undefined})),{clr:.75});inst(scene,g.leaf,M.veg,tf[i],{clr:.75})});
   // ---- 山蘇 ----
   const NS=[nest({seed:2,n:24,L:.95}),nest({seed:3,n:18,L:.68})],ns=[[],[]];
   ns[0].push({x:-1.72,y:TH(-1.72,7.35)+.02,z:7.35,s:.95,ry:.4,c:[1.08,1.06,1]},{x:-3.7,y:TH(-3.7,3.5),z:3.5,s:.85,ry:2},{x:3.1,y:TH(3.1,6.9),z:6.9,s:.85,ry:1});
@@ -58,17 +58,19 @@ function plantAll(scene,M,G){
   seed(127);scatter(760,4,28,okL(.85,.7,1.05),(x,y,z)=>{const p=pd(x,z)[0],s=min(rr(.6,1.35),.42+p*.45);sh[floor(R()*4)].push({x,y:y-.08,z,s,ry:R()*6.28,sy:rr(.8,1.2),c:leafTint(.15)})});
   seed(128);scatter(420,4,17,okL(.42,.35,.42),(x,y,z)=>sh[floor(R()*3)].push({x,y:y-.05,z,s:rr(.28,.45),ry:R()*6.28,c:leafTint(.16)}));
   seed(129);const MB=[0,1,2,3].map(i=>bush({lod:1,seed:20+i,n:20,h:1.4,r:1.05,size:.95,cells:[['ram0','ram1'],['br1','br5','br3'],['vine0','br4'],['big0','big1','br0']][i]})),mb=[[],[],[],[]];scatter(1350,28,78,(x,z)=>TH(x,z)+2.6<topLimit(x,z)&&x<50,(x,y,z)=>mb[floor(R()*4)].push({x,y:y-.2,z,s:rr(1.5,2.9),ry:R()*6.28,c:leafTint(.16)}));
-  cr('',sh,SH,M.veg,{split:7});cr('',mb,MB,M.veg,{split:9,cast:false,recv:false});
+  cr('',sh,SH,M.veg,{split:7,clr:.5});cr('',mb,MB,M.veg,{split:9,cast:false,recv:false});
   // 屋前坡面：照片中低矮的蕨與灌木
   seed(130);const fr0=[];for(let i=0;i<150;i++){const x=rr(-9,-2.9),z=rr(.45,4.2);if(pd(x,z)[0]<.25||solid(x,z)<.25)continue;fr0.push([x,z])}
   for(let i=0;i<120;i++){const x=rr(-10,-6.9),z=rr(-6,1.6),y=TH(x,z);if(pd(x,z)[0]<.2||y>-.62||x>-7.05&&z<-.3)continue;fr0.push([x,z,min(.8,(-.3-y)/1.0)])}
   const inFront=[],GF=[groundFern({seed:1,n:16,L:.62}),groundFern({seed:2,n:13,L:.8}),groundFern({seed:3,n:20,L:.95})],gf=[[],[],[]];
-  seed(131);scatter(520,3.5,20,okL(.18,.25,.42),(x,y,z)=>{const p=pd(x,z)[0];gf[floor(R()*3)].push({x,y:y-.02,z,s:min(rr(.6,1.25),.5+p*.5),ry:R()*6.28,tx:rn()*.15,tz:rn()*.15,c:leafTint(.13)})});fr0.forEach(([x,z,m],i)=>i%3||m?gf[m?0:i%3].push({x,y:TH(x,z)-.02,z,s:m?m*rr(.7,1.1):rr(.5,.85),ry:R()*6.28,c:leafTint(.12)}):inFront.push({x,y:TH(x,z)-.05,z,s:rr(.3,.5),ry:R()*6.28,c:leafTint(.12)}));cr('',gf,GF,M.veg,{split:5});inst(scene,SH[1],M.veg,inFront);
+  seed(131);scatter(520,3.5,20,okL(.18,.25,.42),(x,y,z)=>{const p=pd(x,z)[0];gf[floor(R()*3)].push({x,y:y-.02,z,s:min(rr(.6,1.25),.5+p*.5),ry:R()*6.28,tx:rn()*.15,tz:rn()*.15,c:leafTint(.13)})});fr0.forEach(([x,z,m],i)=>i%3||m?gf[m?0:i%3].push({x,y:TH(x,z)-.02,z,s:m?m*rr(.7,1.1):rr(.5,.85),ry:R()*6.28,c:leafTint(.12)}):inFront.push({x,y:TH(x,z)-.05,z,s:rr(.3,.5),ry:R()*6.28,c:leafTint(.12)}));// 處理槽下坡側、舊山徑與擋土牆兩端補上蕨類
+  [[-9.1,-6.5,1],[-9.25,-5.7,1.05],[-9.0,-4.95,.9],[-8.3,-4.45,.8],[-9.7,-5.3,1.1],[-7.75,-4.35,.65],[-8.75,-7.15,.7],[-8.1,-7.3,.6],[-7.5,-7.5,.55],[-8.6,-7.9,.65],[-7.7,-8.3,.5],[-9.0,-7.7,.55],[-8.0,-11.3,1],[-8.5,-10.9,.9],[-7.75,-11.9,1.1],[1.0,-11.5,1.05],[1.55,-11.2,1],[2.1,-10.7,1.05],[1.3,-12.0,1.1],[2.3,-9.8,.9],[-6.2,-11.8,.9],[-4.3,-11.75,1],[-2.2,-11.8,.9],[-.5,-11.75,1]].forEach(([x,z,s],i)=>{const h=i*.6180339%1;gf[i%3].push({x,y:TH(x,z)-.02,z,s:s*(.85+.3*h),ry:h*6.28,tx:0,tz:0,c:[.92+.16*h,.95,.88]})});
+  cr('',gf,GF,M.veg,{split:5,clr:.2});inst(scene,SH[1],M.veg,inFront);
   const AL=[alocasia({seed:1,n:8,h:.75,s:.5}),alocasia({seed:2,n:7,h:1.1,s:.68}),alocasia({seed:5,n:9,h:.5,s:.36})],al=[[],[],[]];
   for(const[k,x,z,s]of[[1,3.3,2.0,1],[1,3.0,8.4,.95],[0,-4.3,8.8,1],[0,-3.3,9.3,.9],[1,-12.7,-4,1],[0,-4.4,2.4,.8]])al[k].push({x,y:TH(x,z),z,s,ry:R()*6,c:leafTint(.08)});
-  seed(137);scatter(90,4,21,okL(.7,.7,.95),(x,y,z)=>al[floor(R()*3)].push({x,y,z,s:rr(.7,1.15),ry:R()*6.28,c:leafTint(.12)}));cr('',al,AL,M.gloss,{});
-  const SC=[schef({seed:1,s:4,h:1.7}),schef({seed:2,s:3,h:1.2})],sc=[[],[]];seed(139);sc[0].push({x:3.5,y:TH(3.5,-.6),z:-.6,s:.95,ry:1},{x:3.4,y:TH(3.4,-6.6),z:-6.6,s:1.1,ry:3});scatter(74,5,23,okL(.95,1,1.5),(x,y,z)=>sc[floor(R()*2)].push({x,y,z,s:rr(.8,1.4),ry:R()*6.28,c:leafTint(.12)}));cr('',sc,SC,M.gloss,{});
-  const DR=[drac({seed:4,s:3,h:1.25}),drac({seed:7,s:2,h:.6})],dr=[[],[]];dr[0].push({x:3.15,y:TH(3.15,.4),z:.4,s:1,ry:.4});dr[1].push({x:3.0,y:TH(3.0,-3.2),z:-3.2,s:1,ry:1},{x:-4.6,y:TH(-4.6,9.9),z:9.9,s:1,ry:2});seed(141);scatter(16,6,20,okL(1,1,1.2),(x,y,z)=>dr[floor(R()*2)].push({x,y,z,s:rr(.8,1.2),ry:R()*6}));cr('',dr,DR,M.gloss,{});
+  seed(137);scatter(90,4,21,okL(.7,.7,.95),(x,y,z)=>al[floor(R()*3)].push({x,y,z,s:rr(.7,1.15),ry:R()*6.28,c:leafTint(.12)}));cr('',al,AL,M.gloss,{clr:.4});
+  const SC=[schef({seed:1,s:4,h:1.7}),schef({seed:2,s:3,h:1.2})],sc=[[],[]];seed(139);sc[0].push({x:3.5,y:TH(3.5,-.6),z:-.6,s:.95,ry:1},{x:3.4,y:TH(3.4,-6.6),z:-6.6,s:1.1,ry:3});scatter(74,5,23,okL(.95,1,1.5),(x,y,z)=>sc[floor(R()*2)].push({x,y,z,s:rr(.8,1.4),ry:R()*6.28,c:leafTint(.12)}));cr('',sc,SC,M.gloss,{clr:.6});
+  const DR=[drac({seed:4,s:3,h:1.25}),drac({seed:7,s:2,h:.6})],dr=[[],[]];dr[0].push({x:3.15,y:TH(3.15,.4),z:.4,s:1,ry:.4});dr[1].push({x:3.0,y:TH(3.0,-3.2),z:-3.2,s:1,ry:1},{x:-4.6,y:TH(-4.6,9.9),z:9.9,s:1,ry:2});seed(141);scatter(16,6,20,okL(1,1,1.2),(x,y,z)=>dr[floor(R()*2)].push({x,y,z,s:rr(.8,1.2),ry:R()*6}));cr('',dr,DR,M.gloss,{clr:.6});
   const GT=[tuft({seed:1,n:34,L:.5}),tuft({seed:2,n:30,L:.75}),tuft({seed:3,n:22,L:.3})],gt=[[],[],[]];
   seed(149);scatter(700,3,18,okL(.02,.12,.3),(x,y,z)=>{const p=pd(x,z)[0],k=p<.5?2:floor(R()*3);gt[k].push({x,y:y-.01,z,s:rr(.6,1.15),ry:R()*6.28,c:leafTint(.18)})});gt[1].push({x:-6.0,y:TH(-6,8),z:8,s:1.7,ry:1},{x:-5.2,y:TH(-5.2,7.4),z:7.4,s:1.6,ry:2});cr('',gt,GT,M.veg,{split:5,cast:false});
   // ---- 掃描植株（近景） ----
@@ -104,8 +106,8 @@ function plantAll(scene,M,G){
   hg.forEach((g,i)=>inst(scene,g,M.veg,hl[i]));
 }
 function groundMesh(M){
-  const N=230,p=[],g=[],ix=[],w=t=>{const a=abs(t);return Math.sign(t)*(24*a+2500*a**5)};
-  for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const x=-1.5+w(i/N*2-1),z=.5+w(j/N*2-1);p.push(x,TH(x,z),z);let m=0;if(abs(x)<22&&abs(z)<22){const q=pd(x,z);m=clamp(.5-q[0]*1.1)*q[3]*1.0;m=q[3]>.5?clamp(.55-q[0]*1.0)*min(1,q[3]+.15):m;if(x>-.1&&x<1.2&&z<.4&&z>-7.2)m=max(m,.75)}g.push(m)}
+  const N=230,p=[],g=[],ix=[],w=t=>{const a=abs(t);return Math.sign(t)*(24*a+2500*a**5)};let jw=0;while(.5+w((jw+1)/N*2-1)<-11.2)jw++;if(.5+w((jw+1)/N*2-1)+11.2<-11.2-.5-w(jw/N*2-1))jw++;
+  for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const x=-1.5+w(i/N*2-1);let z=.5+w(j/N*2-1);if(j==jw)z=-11.2;if(j==jw-1)z=-11.44;p.push(x,TH(x,z),z);let m=0;if(abs(x)<22&&abs(z)<22){const q=pd(x,z);m=clamp(.5-q[0]*1.1)*q[3]*1.0;m=q[3]>.5?clamp(.55-q[0]*1.0)*min(1,q[3]+.15):m;if(x>-.1&&x<1.2&&z<.4&&z>-7.2)m=max(m,.75);if(x>-7.1&&x<-.1&&z<-6.7&&z>-9.8)m=max(m,.7)}g.push(m)}
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+1,c=a+N+1,d=c+1;(i+j)%2?ix.push(a,c,b,b,c,d):ix.push(a,c,d,a,d,b)}
   const o=new T.BufferGeometry;o.setAttribute('position',new T.Float32BufferAttribute(p,3));o.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(p.length/3*2),2));o.setAttribute('aG',new T.Float32BufferAttribute(g,1));o.setIndex(ix);o.computeVertexNormals();
   const m=new T.Mesh(o,M.ground);m.receiveShadow=true;m.renderOrder=60;return m}

@@ -45,9 +45,9 @@ vec3 c=S(vec2(fract(a),u.y));float l=dot(c,vec3(.3,.6,.1));c=mix(vec3(l),c,.52)*
   U.uN.value=noiseTex();const M=makeMats(X);
   // ---- 地形與房屋 ----
   prog(44,'堆出山坡與步道');await tick();scene.add(groundMesh(M));
-  prog(52,'澆置清水模');await tick();buildHouse();deskGeo();
+  prog(52,'澆置清水模');await tick();buildHouse();buildAnnex();deskGeo();
   for(const[g,m,cs]of[[conc,M.conc,1],[metal,M.metal,1],[plank,M.plank,1],[floorG,M.floor,0],[inner,M.inner,0],[wood,M.wood,0],[fabric,M.fabric,0]]){const o=new T.Mesh(g.geo(),m);o.castShadow=!!cs;o.receiveShadow=true;scene.add(o)}
-  const desk=deskLive(scene,M);prog(58,'種下樹蕨、山蘇、竹叢與闊葉林');await tick();plantAll(scene,M,G);
+  const desk=deskLive(scene,M),annex=annexLive(scene,M,gl);prog(58,'種下樹蕨、山蘇、竹叢與闊葉林');await tick();plantAll(scene,M,G);
   prog(84,'搭起遠方的台北盆地');await tick();city(scene,U);
   // ---- 玻璃：以現場擷取的環境做反射 ----
   const cRT=new T.WebGLCubeRenderTarget(512,{type:T.HalfFloatType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter}),cc=new T.CubeCamera(.3,3400,cRT);cc.position.set(-6.2,2.9,3.4);scene.add(cc);
@@ -98,11 +98,11 @@ void main(){vec3 k=texture2D(c,v).rgb;
       if(!walkable(x,z)){const p=pd(x,z),d=p[0]-LIM;let ok=0;if(d<.3){const l=hypot(p[4]-x,p[5]-z)||1;let a=x+(p[4]-x)/l*d,b=z+(p[5]-z)/l*d;[a,b]=resolve(a,b);if(walkable(a,b)){x=a;z=b;ok=1}}
         if(!ok){if(walkable(x,P.z)&&!hit(x,P.z,P.y))z=P.z;else if(walkable(P.x,z)&&!hit(P.x,z,P.y))x=P.x;else return}}
       if(hit(x,z,P.y))return;P.x=x;P.z=z;const[g,k]=ground(x,z,P.y);if(g>-90){P.y+=clamp(g-P.y,-.05,.05);gk=k||(pd(x,z)[3]>.5?'g':'d')}}}
-  const VIEWS=[['照片視角',CAM.x,CAM.z,CAM.y-EYE,CAM.yaw,CAM.pitch],['門前棧板',-.2,2.0,0,.28,.10],['一樓客廳',-1.75,-3.5,0,.95,-.04],['二樓陽台',-8.65,-.55,F,1.22,-.03],['屋下小徑',-11.0,1.0,-1.8,-.95,.20],['屋後山徑',1.35,-6.6,.2,2.95,.12],['二樓書桌',-2.6,-1.86,F,PI,-.56]];
+  const VIEWS=[['照片視角',CAM.x,CAM.z,CAM.y-EYE,CAM.yaw,CAM.pitch],['門前棧板',-.2,2.0,0,.28,.10],['一樓客廳',-1.75,-3.5,0,.95,-.04],['二樓陽台',-8.65,-.55,F,1.22,-.03],['屋下小徑',-11.0,1.0,-1.8,-.95,.20],['屋後山徑',1.35,-6.6,.2,2.95,.12],['二樓書桌',-2.6,-1.86,F,PI,-.56],['廚房',-.95,-7.02,0,.82,-.2],['廁所',-6.2,-7.02,0,-1.02,-.36]];
   function go(i){const v=VIEWS[i];[P.x,P.z,P.y,P.yaw,P.pitch]=v.slice(1);P.vx=P.vz=0;const g=ground(P.x,P.z,P.y+.3)[0];if(i&&g>-90)P.y=g;document.querySelectorAll('#views button').forEach((b,j)=>b.setAttribute('aria-pressed',i==j))}
   // ---- 輸入 ----
   const key={},K={KeyW:'f',ArrowUp:'f',KeyS:'b',ArrowDown:'b',KeyA:'l',ArrowLeft:'l',KeyD:'r',ArrowRight:'r',ShiftLeft:'s',ShiftRight:'s'};let on=false,joy=[0,0];
-  addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(K[e.code]){if(!on)return;key[K[e.code]]=1;e.preventDefault()}else if(/^Digit[1-7]$/.test(e.code)&&on)go(+e.code[5]-1);else if(e.code=='KeyM')$('#snd').click();else if(e.code=='KeyH')$('#hud').classList.toggle('off')});
+  addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(K[e.code]){if(!on)return;key[K[e.code]]=1;e.preventDefault()}else if(/^Digit[1-9]$/.test(e.code)&&on)go(+e.code[5]-1);else if(e.code=='KeyM')$('#snd').click();else if(e.code=='KeyH')$('#hud').classList.toggle('off')});
   addEventListener('keyup',e=>{if(K[e.code])key[K[e.code]]=0});addEventListener('blur',()=>{for(const k in key)key[k]=0});
   const cv=$('#view'),look=(dx,dy,s)=>{P.yaw-=dx*s;P.pitch=clamp(P.pitch-dy*s,-1.45,1.45)};
   addEventListener('mousemove',e=>{if(document.pointerLockElement==cv&&abs(e.movementX)<250)look(e.movementX,e.movementY,.0021)});
@@ -125,7 +125,7 @@ void main(){vec3 k=texture2D(c,v).rgb;
   // ---- 首次繪製 ----
   prog(92,'計算日照與樹影');await tick();
   cam.position.set(CAM.x,CAM.y,CAM.z);cam.rotation.set(CAM.pitch,CAM.yaw,0);
-  gl.shadowMap.needsUpdate=true;glO.visible=false;cc.update(gl,scene);glO.visible=true;draw();
+  gl.shadowMap.needsUpdate=true;glO.visible=false;cc.update(gl,scene);glO.visible=true;annex.shot();draw();
   prog(100,'');document.body.classList.add('ready');$('#start').disabled=false;go(0);
   let last=performance.now();U.uW.value=reduce?0:1;
   function upd(dt){
@@ -134,7 +134,7 @@ void main(){vec3 k=texture2D(c,v).rgb;
     const ox=P.x,oz=P.z;if(hypot(P.vx,P.vz)>.01)move(P.vx*dt,P.vz*dt);const mv=hypot(P.x-ox,P.z-oz),ob=P.bob;P.bob+=mv*4.3;if(floor(P.bob/PI)!=floor(ob/PI))step(gk,key.s||run?1.2:.8);
     const[g]=ground(P.x,P.z,P.y);if(g>-90)P.y+=clamp(g-P.y,-dt*4,dt*4)}
   function pose(){const v=min(1,hypot(P.vx,P.vz)/1.7),b=reduce?0:v;P.ey=P.ey===undefined||abs(P.ey-P.y)>.6?P.y:lerp(P.ey,P.y,.28);cam.position.set(P.x+cos(P.yaw)*cos(P.bob*.5)*.010*b,P.ey+EYE+sin(P.bob)*.018*b,P.z-sin(P.yaw)*cos(P.bob*.5)*.010*b);cam.rotation.set(P.pitch,P.yaw,0);
-    const x=cam.position;U.uIn.value=x.x>-W+.1&&x.x<-.1&&x.z>-D&&x.z<-REC-.15?1:0;coM.uniforms.ex.value+=((U.uIn.value?1.55:.93)-coM.uniforms.ex.value)*.05}
+    const x=cam.position;U.uIn.value=x.x>-W+.1&&x.x<-.1&&(x.z>-D&&x.z<-REC-.15||x.y<2.7&&x.z>-9.1&&x.z<=-D)?1:0;coM.uniforms.ex.value+=((U.uIn.value?1.55:.93)-coM.uniforms.ex.value)*.05}
   function loop(n){requestAnimationFrame(loop);const raw=n-last;last=n;const dt=min(.05,raw/1000);if(document.hidden||auto.pause)return;if(!reduce)U.uT.value+=dt;upd(dt);pose();desk.tick(n,cam);draw();
     if(A&&snd&&A.a.currentTime>A.next){bird();A.next=A.a.currentTime+.8+Math.random()*4.5}
     // 影格過慢就降解析度；若降了沒變快，還原並停止（避免白白犧牲畫質）
