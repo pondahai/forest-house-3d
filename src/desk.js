@@ -1,0 +1,64 @@
+// ============ 二樓書桌：電腦與循環播放的助理對話（內容為預先寫好的示範，不連線） ============
+const DK={x:-2.6,y:F+.74,z:-1.04};
+function deskGeo(){
+  const y=DK.y,x=DK.x,k=[.045,.048,.052],key=[.30,.30,.28],hi=[.42,.52,.22];
+  // 螢幕腳座
+  metal.box(x-.13,x+.13,y,y+.012,-1.12,-.92,1);metal.box(x-.03,x+.03,y,y+.36,-.965,-.945,1);
+  // 滑鼠墊、鍵盤、滑鼠
+  fabric.box(x-.46,x+.36,y,y+.004,-1.485,-1.185,1,[.05,.058,.055]);
+  inner.box(x-.2,x+.23,y+.004,y+.02,-1.41,-1.265,1,k);
+  for(let r=0;r<5;r++)for(let c=0;c<15;c++){if(r==0&&c>4&&c<10)continue;const a=x-.192+c*.0276,b=-1.403+r*.0268;inner.box(a,a+.0236,y+.02,y+.0285,b,b+.0228,1,c==0&&r==1||c==14&&r==4?hi:key)}
+  inner.box(x-.192+5*.0276,x-.192+10*.0276-.004,y+.02,y+.0285,-1.403,-1.3802,1,key);
+  // 主機
+  const t0=-2.1,t1=-1.925;metal.box(t0,t1,y+.012,y+.42,-1.3,-.9,1);for(const a of[t0+.01,t1-.04])metal.box(a,a+.03,y,y+.012,-1.28,-.92,1);
+  for(let i=0;i<15;i++)inner.box(t0+.014,t1-.014,y+.035+i*.025,y+.041+i*.025,-1.304,-1.3,1,[.09,.095,.1]);
+  // 檯燈
+  metal.tube([V(-3.27,y,-1.02),V(-3.27,y+.014,-1.02),V(-3.27,y+.016,-1.02)],[.075,.075,.01],20);
+  metal.tube([V(-3.27,y+.01,-1.02),V(-3.3,y+.27,-.99),V(-3.29,y+.29,-1.0),V(-3.16,y+.43,-1.15)],[.007,.007,.007,.007],8);
+  metal.tube([V(-3.175,y+.44,-1.13),V(-3.15,y+.425,-1.165),V(-3.115,y+.375,-1.2)],[.014,.03,.062],18);
+  // 馬克杯、筆記本
+  inner.tube([V(-3.09,y,-1.13),V(-3.09,y+.004,-1.13),V(-3.09,y+.095,-1.13),V(-3.09,y+.095,-1.13),V(-3.09,y+.03,-1.13)],[.001,.038,.04,.036,.035],20,1,()=>[.34,.37,.31]);
+  inner.tube([V(-3.128,y+.075,-1.13),V(-3.155,y+.068,-1.13),V(-3.155,y+.03,-1.13),V(-3.128,y+.022,-1.13)],[.005,.005,.005,.005],7,1,()=>[.34,.37,.31]);
+  inner.tube([V(-3.09,y+.078,-1.13),V(-3.09,y+.08,-1.13)],[.036,.001],18,1,()=>[.03,.015,.008]);
+  fabric.box(-3.34,-3.13,y,y+.016,-1.46,-1.31,1,[.045,.09,.08]);fabric.box(-3.337,-3.132,y+.003,y+.013,-1.463,-1.313,1,[.6,.58,.52])}
+
+const TALK=[
+ {t:'樹蕨葉尖焦枯',u:'陽台的樹蕨葉尖有點焦，幫我看看。',a:'我先看這兩天的環境紀錄。',s:[['讀取陽台溫濕度','午後濕度 58%'],['比對樹蕨照護資料','建議 70% 以上'],['調整噴霧排程','11:00、15:00']],b:'午後風大又乾，葉尖失水了。我每天加了兩次噴霧，一週後再拍照比對。'},
+ {t:'朋友傍晚來訪',u:'傍晚有朋友來，山路好走嗎？',a:'我查一下天氣，也檢查步道燈。',s:[['查詢山區天氣','17:00 後起霧'],['檢查步道燈','8 盞正常，1 盞不亮'],['設定步道燈','提早到 16:30']],b:'五點後會起霧，建議四點半前上山。步道燈會提早亮，第 6 盞記得換燈泡。'},
+ {t:'今天的鳥叫聲',u:'把今天的鳥叫聲整理成清單。',a:'好，我從清晨的錄音開始聽。',s:[['讀取屋外錄音','6 小時'],['辨識鳥種','找到 7 種'],['寫入觀察筆記','已存檔']],b:'今天錄到七種，最常出現的是五色鳥，清晨五點半最熱鬧。清單放進觀察筆記了。'}];
+function deskLive(scene,M){
+  const W2=1024,H2=576,cv=document.createElement('canvas');cv.width=W2;cv.height=H2;const g=cv.getContext('2d'),fnt=(s,w=400)=>g.font=`${w} ${s}px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif`;
+  const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8;
+  for(const d of TALK){let t=.8;d.k={u0:t,u1:t+=d.u.length*.12};d.k.send=t+=.5;d.k.a0=t+=1.1;d.k.a1=t+=d.a.length*.06;d.k.s=d.s.map(()=>{const a=t+=.35;t+=1.7;return[a,t]});d.k.b0=t+=.8;d.k.b1=t+=d.b.length*.07;d.k.end=t+=5.5}
+  const total=TALK.reduce((s,d)=>s+d.k.end,0);
+  const rr2=(x,y,w,h,r,c)=>{g.fillStyle=c;g.beginPath();g.roundRect?g.roundRect(x,y,w,h,r):g.rect(x,y,w,h);g.fill()},tx=(s,x,y,c)=>{g.fillStyle=c;g.fillText(s,x,y)};
+  const wrap=(s,w)=>{const o=[];let l='';for(const c of s){if(g.measureText(l+c).width>w&&!'，。、？'.includes(c)){o.push(l);l=''}l+=c}o.push(l);return o};
+  const part=(s,a,b,t)=>[...s].slice(0,floor(clamp((t-a)/(b-a))*s.length+1e-6)).join('');
+  let busy=0;
+  function paint(time){let t=time%total,n=0;while(t>=TALK[n].k.end){t-=TALK[n].k.end;n++}const d=TALK[n],k=d.k,spin=time*5;busy=t>k.send&&t<k.b1?1:0;g.textBaseline='middle';
+    g.fillStyle='#1b2b22';g.fillRect(0,0,W2,H2);g.fillStyle='#121e18';g.fillRect(0,0,206,H2);
+    fnt(23,700);tx('山屋助理',24,36,'#e9f0e2');fnt(16);tx('對話',24,84,'#8fa08e');
+    TALK.forEach((q,i)=>{if(i==n)rr2(10,104+i*50,186,42,6,'#24352b');fnt(19,i==n?600:400);tx(q.t,24,126+i*50,i==n?'#f1f6ea':'#a5b3a2')});
+    rr2(24,H2-41,10,10,5,busy?'#c6e27c':'#6f8570');fnt(17);tx(busy?'執行中':'待命',44,H2-35,'#a5b3a2');
+    const X=232,R2=W2-26,ww=R2-X;let y=26;
+    if(t>k.send){fnt(27);const w=g.measureText(d.u).width+36;rr2(R2-w,y,w,54,10,'#c6e27c');tx(d.u,R2-w+18,y+28,'#16200f');y+=78;
+      if(t<k.a0){for(let i=0;i<3;i++){g.globalAlpha=.3+.7*max(0,sin(spin*1.2-i*.8));rr2(X+i*20,y+8,11,11,6,'#c9d6c4')}g.globalAlpha=1}
+      else{fnt(27);tx(part(d.a,k.a0,k.a1,t),X,y+14,'#f2f8ec');y+=50}
+      const vis=k.s.filter(s=>t>=s[0]).length;if(vis){rr2(X,y,ww,vis*50+12,8,'#263a2f');for(let i=0;i<vis;i++){const yy=y+31+i*50,ok=t>=k.s[i][1];g.lineWidth=3;g.lineCap='round';g.beginPath();
+          if(ok){g.strokeStyle='#c6e27c';g.moveTo(X+18,yy);g.lineTo(X+24,yy+6);g.lineTo(X+34,yy-7)}else{g.strokeStyle='#e8c069';g.arc(X+26,yy,8,spin,spin+4.2)}g.stroke();
+          fnt(24);tx(d.s[i][0],X+50,yy,ok?'#dbe5d5':'#f3e3bd');if(ok){g.textAlign='right';fnt(22);tx(d.s[i][1],R2-18,yy,'#c0d0bc');g.textAlign='left'}}y+=vis*50+34}
+      if(t>=k.b0){fnt(27);const full=wrap(d.b,ww);let left=floor(clamp((t-k.b0)/(k.b1-k.b0))*d.b.length+1e-6);for(const l of full){const s=l.slice(0,left);tx(s,X,y+14,'#f3f8ee');if(left<l.length&&left>=0){rr2(X+g.measureText(s).width+4,y+3,3,23,0,'#c6e27c');break}left-=l.length;y+=42}}}
+    rr2(X,H2-74,ww,50,10,'#2b3f34');fnt(24);const q=t<k.send?part(d.u,k.u0,k.u1,t):'';if(q)tx(q,X+18,H2-48,'#f1f6ea');else tx('輸入訊息',X+18,H2-48,'#8fa08e');
+    if(t<k.send&&floor(time*2)%2==0)rr2(X+18+(q?g.measureText(q).width+3:-6),H2-60,2,24,0,'#c6e27c');
+    tex.needsUpdate=true}
+  // 螢幕本體略向後仰
+  const G=new T.Group;G.position.set(DK.x,DK.y+.4,DK.z);G.rotation.set(-.15,PI,0);const bez=new T.Mesh(new GB().box(-.413,.413,-.238,.238,-.024,0,1).geo(),M.metal);bez.castShadow=true;bez.receiveShadow=true;
+  const scr=new T.Mesh(new T.PlaneGeometry(.804,.452),new T.MeshBasicMaterial({map:tex,color:new T.Color(1.55,1.55,1.55)}));scr.position.z=.0015;G.add(bez,scr);scene.add(G);
+  // 滑鼠
+  const ms=new T.Mesh(new T.SphereGeometry(1,18,12,0,2*PI,0,PI/2),new T.MeshStandardMaterial({color:0x2a2d2c,roughness:.45,envMapIntensity:.4}));ms.scale.set(.031,.034,.055);ms.position.set(DK.x-.32,DK.y+.004,-1.33);scene.add(ms);
+  // 主機風扇光圈、螢幕在桌面上的柔光
+  const rg=new T.MeshBasicMaterial({color:new T.Color(.5,1.1,.8)});for(const h of[.135,.3]){const o=new T.Mesh(new T.TorusGeometry(.055,.0028,6,40),rg);o.position.set(-2.0125,DK.y+h,-1.306);scene.add(o)}
+  const gc=document.createElement('canvas');gc.width=gc.height=64;{const q=gc.getContext('2d'),r=q.createRadialGradient(32,64,2,32,64,62);r.addColorStop(0,'#7fa58c');r.addColorStop(1,'#000');q.fillStyle=r;q.fillRect(0,0,64,64)}
+  const gl2=new T.Mesh(new T.PlaneGeometry(1.0,.42),new T.MeshBasicMaterial({map:new T.CanvasTexture(gc),blending:T.AdditiveBlending,transparent:true,depthWrite:false,opacity:.16,fog:false}));gl2.rotation.set(-PI/2,0,PI);gl2.rotation.set(-PI/2,0,0);gl2.scale.y=-1;gl2.material.side=T.DoubleSide;gl2.position.set(DK.x,DK.y+.0055,-1.27);gl2.renderOrder=940;scene.add(gl2);
+  let next=0;paint(reduce?TALK[0].k.b1+1:0);
+  return{paint,total,TALK,tex,tick(n,cam){if(reduce||n<next)return;const p=cam.position,d=hypot(p.x-DK.x,p.z-DK.z);if(p.y<F+.5||p.z>-.8||d>7)return;next=n+66;paint(n/1000);const e=busy?.75+.35*sin(n*.005):.6;rg.color.setRGB(.5*e,1.1*e,.8*e)}}}

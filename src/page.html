@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>山林清水模小屋漫步</title>
+<meta name="description" content="走進濕潤山林裡的兩層清水模小屋，上二樓陽台看台北 101。打開網頁就能第一人稱漫步，電腦和手機都能玩。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="山林清水模小屋漫步">
+<meta property="og:description" content="走進濕潤山林裡的兩層清水模小屋，上二樓陽台看台北 101。打開網頁就能第一人稱漫步，電腦和手機都能玩。">
+<meta property="og:url" content="https://pondahai.github.io/forest-house-3d/">
+<meta property="og:image" content="https://pondahai.github.io/forest-house-3d/screenshots/social.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="zh_TW">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="claude:search" content="第一人稱 3D 漫步頁面：在濕潤的亞熱帶山林裡繞著一棟兩層清水模小屋走動，可進入室內、上樓到陽台，眺望遠方城市天際線與高塔。用鍵盤、滑鼠或觸控操作，並可切換七個預設視角。寫實風格的建築導覽、walking simulator、虛擬看屋。">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{color-scheme:dark;--ink:#f3f5ee;--dim:#d3dacb;--leaf:#c6e27c;--sh:rgba(14,22,14,.62)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#26332a;color:var(--ink);font:16px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity 1.2s;touch-action:none;outline:0}
+.ready #view{opacity:1}
+#intro{position:fixed;inset:0;display:flex;align-items:flex-end;padding:clamp(20px,5vw,64px);background:linear-gradient(8deg,rgba(12,20,13,.86),rgba(12,20,13,.3) 48%,transparent 74%);transition:opacity .6s}
+.play #intro{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .6s,visibility 0s .6s}
+h1{font:600 clamp(32px,5vw,52px)/1.12 "Noto Serif TC","Songti TC","PMingLiU",serif;margin:0 0 10px;text-wrap:balance}
+#intro p{margin:0 0 20px;max-width:32em;color:var(--dim)}
+#start{font:inherit;font-weight:600;font-size:18px;min-height:52px;padding:0 30px;border:0;border-radius:4px;background:var(--leaf);color:#18220f;cursor:pointer}
+#start:hover{background:#d8f090}#start:disabled{display:none}
+#load{max-width:340px}.ready #load{display:none}#bar{height:4px;background:rgba(255,255,255,.2);border-radius:2px;overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--leaf);transition:width .25s}#stat{margin-top:8px;font-size:14px;color:var(--dim)}
+:focus-visible{outline:3px solid var(--leaf);outline-offset:3px}
+#hud{position:fixed;inset:auto 0 0;display:none;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:14px 16px}
+.play #hud{display:flex}#hud.off>*{visibility:hidden}
+#views{display:flex;flex-wrap:wrap;gap:6px}
+#hud button{font:inherit;font-size:14px;min-height:44px;padding:0 13px;border:0;border-radius:4px;background:var(--sh);color:var(--ink);cursor:pointer}
+#hud button:hover{background:rgba(14,22,14,.85)}#views button[aria-pressed=true]{background:var(--leaf);color:#18220f}
+kbd{font:inherit;opacity:.65;margin-right:7px}
+#help{font-size:14px;background:var(--sh);padding:10px 13px;border-radius:4px}
+#opt{display:flex;gap:6px}.t,.touch .k,#menu,#run{display:none}.touch .t{display:inline}
+#joy{position:fixed;left:calc(22px + env(safe-area-inset-left));bottom:calc(28px + env(safe-area-inset-bottom));width:124px;height:124px;border-radius:50%;background:rgba(14,22,14,.4);border:1px solid rgba(255,255,255,.35);display:none;touch-action:none}
+#joy i{position:absolute;inset:37px;border-radius:50%;background:rgba(243,245,238,.75)}
+#dot{position:fixed;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:rgba(255,255,255,.6);display:none}.play #dot{display:block}
+#mode{display:flex;gap:6px;margin:0 0 16px}#mode button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border:0;border-radius:4px;background:var(--sh);color:var(--ink);cursor:pointer}#mode button[aria-pressed=true]{background:var(--ink);color:#18220f}
+.touch,.touch button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}.touch button{touch-action:manipulation}
+.touch.play #joy{display:block}.touch #dot,.touch #help,.touch kbd{display:none}
+.touch.play #run{display:block;position:fixed;right:calc(26px + env(safe-area-inset-right));bottom:calc(48px + env(safe-area-inset-bottom));width:84px;height:84px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(14,22,14,.4);color:var(--ink);font:inherit;font-weight:600}
+.touch #run[aria-pressed=true]{background:var(--leaf);color:#18220f}
+.touch #hud{inset:0 0 auto auto;flex-flow:column;align-items:flex-end;justify-content:flex-start;width:min(300px,100%);padding:calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 0 12px;max-height:100%;pointer-events:none}
+.touch #hud>*{pointer-events:auto}.touch #menu{display:block}.touch #views,.touch #opt{display:none}
+.touch #hud.open{overflow-y:auto}.touch #hud.open #views,.touch #hud.open #opt{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%}
+.touch:has(#hud.open) #run{display:none}.touch #views button:last-child{grid-column:1/-1}
+@media(max-height:480px){.touch #hud.open{width:min(450px,100%)}.touch #hud.open #views{grid-template-columns:repeat(3,1fr)}.touch #hud.open #opt{grid-template-columns:repeat(4,1fr)}.touch #hud.open #opt button{padding:0 4px}}
+.touch #hud.open button{background:rgba(14,22,14,.82)}.touch #hud.open #views button[aria-pressed=true]{background:var(--leaf)}
+@media(max-width:760px){body:not(.touch) #views{flex-wrap:nowrap;overflow-x:auto;width:100%}#views button{flex:none}kbd,#help{display:none}#opt{flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="-1" aria-label="山林清水模小屋的第一人稱 3D 場景"></canvas>
+<div id="dot"></div>
+<section id="intro"><div>
+<h1>山林清水模小屋</h1>
+<p>沿碎石步道繞屋一圈，走進客廳，再上二樓陽台看台北盆地。<span class="k">用 WASD 走動、Shift 快走、滑鼠轉頭。</span><span class="t">用左下搖桿走動、右下按鈕快走，拖曳畫面轉頭。</span></p>
+<div id="load"><div id="bar"><i></i></div><div id="stat" role="status">準備中</div></div>
+<div id="mode" role="group" aria-label="操作方式"><button type="button" id="mk">電腦操作</button><button type="button" id="mt">手機操作</button></div>
+<button id="start" type="button" disabled>開始漫步</button>
+</div></section>
+<div id="hud"><button id="menu" type="button" aria-expanded="false">選單</button><div id="views"></div><div id="help">WASD 走動　Shift 快走　Esc 放開滑鼠　H 隱藏介面</div><div id="opt"><button id="qual" type="button">畫質：自動</button><button id="snd" type="button" aria-pressed="true">聲音：開</button><button id="ctl" type="button">操作：電腦</button><button id="full" type="button" hidden>全螢幕</button></div></div>
+<div id="joy" aria-hidden="true"><i></i></div>
+<button id="run" type="button" aria-pressed="false">快走</button>
+<script id="manifest" type="application/json">/*MANIFEST*/</script>
+<script id="pack" type="text/plain">/*PACK*/</script>
+<script>/*THREE*/</script>
+<script>
+"use strict";{
+/*APP*/
+}
+</script>
+</body>
+</html>

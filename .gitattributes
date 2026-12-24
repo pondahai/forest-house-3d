@@ -1,0 +1,6 @@
+* text=auto eol=lf
+index.html -diff linguist-generated
+vendor/* -diff linguist-vendored
+*.webp binary
+*.jpg binary
+*.bin binary
