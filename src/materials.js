@@ -1,20 +1,20 @@
 // ============ 材質 ============
-const U={uT:{value:0},uW:{value:1},uN:{value:null},uIn:{value:0}};
+const U={uT:{value:0},uW:{value:1},uN:{value:null},uIn:{value:0},uAmb:{value:.42},uGap:{value:new T.Vector2(.5,.6)},uSunU:{value:V(0,0,0)},uSunV:{value:V(0,0,0)}};
 const AO_GLSL=`
-uniform sampler2D uN;uniform float uT;varying vec3 vWP;
+uniform sampler2D uN;uniform float uT,uAmb;varying vec3 vWP;float indoor=0.;
 float win(vec3 p,vec3 n,vec3 c,float s){vec3 d=c-p;float l=dot(d,d);return s*(.35+.65*max(0.,dot(n,d/sqrt(l+.01))))/(1.+l*.30);}
 float houseAO(vec3 p,vec3 n){vec3 q=p+n*.06;float a=1.,s=.13;
- if(q.y<-.27&&q.y>-3.&&q.x>-6.6&&q.x<-.3&&q.z>-6.58&&q.z<-.72){s=.10+win(q,n,vec3(-6.75,-.72,-2.75),.95)+win(q,n,vec3(-3.4,-.45,-3.2),.5)+win(q,n,vec3(-1.3,-.4,-5.4),.45)+win(q,n,vec3(-3.4,-1.5,-1.),.18);return min(1.,s*.62);}
- if(q.z<-6.78&&q.z>-9.06&&q.x>-6.53&&q.x<-4.77&&q.y>3.18&&q.y<5.62){s+=win(q,n,vec3(-5.65,5.5,-7.4),.75)+win(q,n,vec3(-6.05,4.3,-6.6),.25);return min(1.,s*.72);}
+ if(q.y<-.27&&q.y>-3.&&q.x>-6.6&&q.x<-.3&&q.z>-6.58&&q.z<-.72){indoor=1.;s=.10+win(q,n,vec3(-6.75,-.72,-2.75),.95)+win(q,n,vec3(-3.4,-.45,-3.2),.5)+win(q,n,vec3(-1.3,-.4,-5.4),.45)+win(q,n,vec3(-3.4,-1.5,-1.),.18);return min(1.,s*.62);}
+ if(q.z<-6.78&&q.z>-9.06&&q.x>-6.53&&q.x<-4.77&&q.y>3.18&&q.y<5.62){indoor=1.;s+=win(q,n,vec3(-5.65,5.5,-7.4),.75)+win(q,n,vec3(-6.05,4.3,-6.6),.25);return min(1.,s*.72);}
  bool in1=q.x>-6.6&&q.x<-.3&&q.z>-6.58&&q.z<-.72&&q.y>-.02&&q.y<6.2;
- if(in1){
+ if(in1){indoor=1.;
   if(q.y<3.06){s+=win(q,n,vec3(-5.4,1.4,-.6),.75)+win(q,n,vec3(-1.2,1.2,-.6),.7)+win(q,n,vec3(-6.7,1.4,-2.8),1.1)+win(q,n,vec3(-.2,1.5,-4.),.25);}
   else{s+=win(q,n,vec3(-5.4,4.5,-.6),.75)+win(q,n,vec3(-6.7,4.5,-2.8),1.1)+win(q,n,vec3(-.2,4.5,-2.),.5)+win(q,n,vec3(-1.5,5.1,-6.6),.35);}
   return min(1.,s);}
 
  if(q.z<-6.8&&q.z>-9.06&&q.y>-.02&&q.y<2.72){
-  if(q.x>-6.53&&q.x<-4.77){s+=win(q,n,vec3(-6.6,1.8,-7.94),.5)+win(q,n,vec3(-5.65,2.6,-7.6),.5)+win(q,n,vec3(-6.05,1.2,-6.6),.2);return min(1.,s*.68);}
-  if(q.x>-3.23&&q.x<-.62){s+=win(q,n,vec3(-2.07,1.6,-9.15),.7)+win(q,n,vec3(-.55,1.6,-7.9),.5)+win(q,n,vec3(-1.9,2.6,-7.6),.5)+win(q,n,vec3(-1.04,1.2,-6.6),.2);return min(1.,s*.68);}}
+  if(q.x>-6.53&&q.x<-4.77){indoor=1.;s+=win(q,n,vec3(-6.6,1.8,-7.94),.5)+win(q,n,vec3(-5.65,2.6,-7.6),.5)+win(q,n,vec3(-6.05,1.2,-6.6),.2);return min(1.,s*.68);}
+  if(q.x>-3.23&&q.x<-.62){indoor=1.;s+=win(q,n,vec3(-2.07,1.6,-9.15),.7)+win(q,n,vec3(-.55,1.6,-7.9),.5)+win(q,n,vec3(-1.9,2.6,-7.6),.5)+win(q,n,vec3(-1.04,1.2,-6.6),.2);return min(1.,s*.68);}}
  if(q.z<.25&&q.z>-6.9&&q.x<.02&&q.x>-9.3){
   a*=mix(.55,1.,smoothstep(0.,1.5,6.17-q.y)+step(6.17,q.y));
   bool ub=q.x<-4.45&&q.y<2.98&&(q.x<-6.85||q.z>-.52);if(ub)a*=mix(.45,1.,smoothstep(0.,2.2,2.98-q.y))*(q.z<-.3?.8:1.);
@@ -34,7 +34,7 @@ wp4=modelMatrix*wp4;
  vec3 o=vec3(sin(uT*.9+wp4.x*.35+wp4.z*.2)*.05+sin(uT*2.3+wp4.y*1.7+wp4.x*2.1)*.018,sin(uT*1.9+wp4.x*1.9+wp4.z*2.3)*.016,cos(uT*.8+wp4.z*.4)*.04+sin(uT*2.7+wp4.z*2.4+wp4.y)*.016)*s;transformed+=o;}
 #endif
 vWP=wp4.xyz;`;
-const AOFRAG='#include <aomap_fragment>\n{vec3 wn=inverseTransformDirection(normal,viewMatrix);float hao=houseAO(vWP,wn);reflectedLight.indirectDiffuse*=hao;reflectedLight.indirectSpecular*=hao*hao;if(vWP.y<-.27&&vWP.y>-3.2&&vWP.x>-6.56&&vWP.x<-.34&&vWP.z>-6.54&&vWP.z<-.79){float wd=smoothstep(-6.4,-3.5,vWP.x);reflectedLight.indirectDiffuse*=mix(vec3(1.),vec3(1.16,.96,.74),wd);reflectedLight.directDiffuse*=.12;reflectedLight.directSpecular*=.12;}}';
+const AOFRAG='#include <aomap_fragment>\n{vec3 wn=inverseTransformDirection(normal,viewMatrix);float hao=houseAO(vWP,wn);hao*=mix(uAmb,1.,indoor);reflectedLight.indirectDiffuse*=hao;reflectedLight.indirectSpecular*=hao*hao;if(vWP.y<-.27&&vWP.y>-3.2&&vWP.x>-6.56&&vWP.x<-.34&&vWP.z>-6.54&&vWP.z<-.79){float wd=smoothstep(-6.4,-3.5,vWP.x);reflectedLight.indirectDiffuse*=mix(vec3(1.),vec3(1.16,.96,.74),wd);reflectedLight.directDiffuse*=.12;reflectedLight.directSpecular*=.12;}}';
 function patch(m,{veg=0,atl=1024,bark=0,conc=0,ground=0,tint='',defs={}}={}){
   m.defines={...(m.defines||{}),...defs};if(veg==1)m.defines.VEG='';
   m.onBeforeCompile=s=>{Object.assign(s.uniforms,U,m.userData.u||{});
@@ -82,10 +82,22 @@ diffuseColor.rgb=mix(near,can,smoothstep(16.,42.,dist));`)
     s.fragmentShader=f};
   m.customProgramCacheKey=()=>[veg,atl,bark,conc,ground,m.userData.asp].join('_');
   return m}
+// 樹冠透光：只在算陰影時替高處枝葉開出成塊的縫隙，讓陽光灑到牆面與步道，樹的外觀不變
+function gapDepth(){const m=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,side:T.DoubleSide});
+  m.onBeforeCompile=s=>{Object.assign(s.uniforms,{uN:U.uN,uGap:U.uGap,uSunU:U.uSunU,uSunV:U.uSunV});
+    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vGP;').replace('#include <begin_vertex>',`#include <begin_vertex>
+{vec4 q=vec4(transformed,1.);
+#ifdef USE_INSTANCING
+q=instanceMatrix*q;
+#endif
+vGP=(modelMatrix*q).xyz;}`);
+    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vGP;uniform sampler2D uN;uniform vec2 uGap;uniform vec3 uSunU,uSunV;').replace('#include <alphatest_fragment>',`#include <alphatest_fragment>
+if(vGP.y>4.2){vec3 q=vGP-vec3(-2.2,2.6,.6);vec2 g=vec2(dot(q,uSunU),dot(q,uSunV));float n=texture2D(uN,g*.085+.37).r*.62+texture2D(uN,g*.33).g*.38;if(n<mix(uGap.x,uGap.y,smoothstep(8.5,3.5,length(g))))discard;}`)};
+  return m}
 function makeMats(X){
   const std=(o,p)=>patch(new T.MeshStandardMaterial({envMapIntensity:.3,...o}),p),M={};
   const v2=(a,b)=>new T.Vector2(a,b);
-  M.conc=std({map:X.conc,normalMap:X.conc_n,normalScale:v2(1.5,1.5),roughness:.86,vertexColors:true},{conc:1});
+  M.conc=std({map:X.conc,normalMap:X.conc_n,normalScale:v2(1.5,1.5),roughness:.86,vertexColors:true,shadowSide:T.FrontSide},{conc:1});
   M.plank=std({map:X.plank,normalMap:X.plank_n,normalScale:v2(1.2,1.2),roughness:.8,vertexColors:true,color:new T.Color(2.35,2.2,2.02)});
   M.floor=std({map:X.plank,normalMap:X.plank_n,normalScale:v2(.35,.35),roughness:.42,vertexColors:true,color:new T.Color(3.6,2.75,1.95),envMapIntensity:.6});
   M.wood=std({map:X.plank,roughness:.6,vertexColors:true,color:new T.Color(4.2,3.1,2.1)});
@@ -102,6 +114,7 @@ function makeMats(X){
   M.table=std({map:X.table,normalMap:X.table_n,roughness:.6,vertexColors:true,color:0xd8cfc4});M.chair=std({map:X.chair,normalMap:X.chair_n,roughness:.6,vertexColors:true,color:0xd8cfc4});
   M.peb=std({color:0xffffff,roughness:.9,vertexColors:true});
   M.ground=std({roughness:.96,map:X.soil},{ground:1});M.ground.userData.u={gA:{value:X.grav},gAn:{value:X.grav_n},sA:{value:X.soil},sAn:{value:X.soil_n},mA:{value:X.mud},mAn:{value:X.mud_n}};
+  for(const k of['veg','gloss','stem','bark'])M[k].userData.gap=gapDepth();
   return M}
 function noiseTex(){const n=256,d=new Uint8Array(n*n*4);
   for(let c=0;c<4;c++){seed(900+c);const acc=new Float32Array(n*n);let amp=.5,tot=0;for(let per=c==2?6:4;per<=128;per*=2){const g=Array.from({length:per*per},()=>R());for(let y=0;y<n;y++)for(let x=0;x<n;x++){const fx=x/n*per,fy=y/n*per,i=floor(fx),j=floor(fy);let u=fx-i,v=fy-j;u=u*u*(3-2*u);v=v*v*(3-2*v);const G=(a,b)=>g[(b%per)*per+a%per];acc[y*n+x]+=amp*lerp(lerp(G(i,j),G(i+1,j),u),lerp(G(i,j+1),G(i+1,j+1),u),v)}tot+=amp;amp*=.55}

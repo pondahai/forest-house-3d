@@ -8,7 +8,7 @@ const fbm=(x,y,o=4)=>{let s=0,a=.5;for(let i=0;i<o;i++){s+=a*vn(x,y);x=x*2.03+17
 // 尺寸由照片反推（公尺）：正面朝 +z，右側牆在 x=0，城市在 -x
 const W=6.85,D=6.83,H=6.47,F=3.2,REC=.5,BX=9.26,BZ=.21;
 const CAM={x:3.296,y:3.31,z:11.204,yaw:.672,pitch:-.023,fov:56.36};
-const SUN=V(.50,.743,.445).normalize();
+const SUN=V(.68,.66,.32).normalize();
 
 // ============ 幾何累加器 ============
 class GB{

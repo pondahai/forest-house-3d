@@ -2,7 +2,7 @@
 const _M=new T.Matrix4,_Q=new T.Quaternion,_E=new T.Euler,_C=new T.Color;
 function inst(scene,geo,mat,list,{cast=true,recv=true,split=0,clr=.12}={}){
   list=list.filter(o=>o.y>2.6||!rearClear(o.x,o.z,clr));if(!list.length)return;const g={};for(const o of list){const k=split?floor((atan2(o.z,o.x)+PI)/(2*PI)*split*.9999):0;(g[k]??=[]).push(o)}
-  for(const k in g){const l=g[k].sort((a,b)=>hypot(a.x-1,a.z-4)-hypot(b.x-1,b.z-4)),m=new T.InstancedMesh(geo,mat,l.length);l.forEach((o,i)=>{_E.set(o.tx||0,o.ry??0,o.tz||0,'YXZ');const s=o.s??1;_M.compose(V(o.x,o.y,o.z),_Q.setFromEuler(_E),V(s*(o.sx||1),s*(o.sy||1),s*(o.sx||1)));m.setMatrixAt(i,_M);const c=o.c||[1,1,1];m.setColorAt(i,_C.setRGB(...c))});m.renderOrder=1+Math.round(l.reduce((s,o)=>s+hypot(o.x,o.z-3),0)/l.length);m.castShadow=cast;m.receiveShadow=recv;m.computeBoundingSphere();scene.add(m)}}
+  for(const k in g){const l=g[k].sort((a,b)=>hypot(a.x-1,a.z-4)-hypot(b.x-1,b.z-4)),m=new T.InstancedMesh(geo,mat,l.length);l.forEach((o,i)=>{_E.set(o.tx||0,o.ry??0,o.tz||0,'YXZ');const s=o.s??1;_M.compose(V(o.x,o.y,o.z),_Q.setFromEuler(_E),V(s*(o.sx||1),s*(o.sy||1),s*(o.sx||1)));m.setMatrixAt(i,_M);const c=o.c||[1,1,1];m.setColorAt(i,_C.setRGB(...c))});m.renderOrder=1+Math.round(l.reduce((s,o)=>s+hypot(o.x,o.z-3),0)/l.length);m.castShadow=cast;if(cast&&mat.userData.gap)m.customDepthMaterial=mat.userData.gap;m.receiveShadow=recv;m.computeBoundingSphere();scene.add(m)}}
 const houseD=(x,z)=>max(-W-x,x-0,-D-z,z+REC),balcD=(x,z)=>max(-BX-x,x+W,-4.75-z,z-BZ),deckD=(x,z)=>max(-3.1-x,x-1.35,-.5-z,z-2.5);
 const solid=(x,z)=>min(houseD(x,z),balcD(x,z),deckD(x,z));
 const leafTint=(v=.12)=>{const b=1+rn()*v,w=rn()*v;return[b*(1+w*.9),b,b*(1-w*.8)]};

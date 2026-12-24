@@ -40,7 +40,7 @@ vec3 c=S(vec2(fract(a),u.y));float l=dot(c,vec3(.3,.6,.1));c=mix(vec3(l),c,.52)*
   const envS=new T.Scene;const sky2=new T.Mesh(new T.SphereGeometry(50,32,16),skyM);envS.add(sky2);const pm=new T.PMREMGenerator(gl);skyM.uniforms.g.value=.6;scene.environment=pm.fromScene(envS,0,.1,100).texture;envS.remove(sky2);skyM.uniforms.g.value=1;
   scene.add(sky);
   scene.add(new T.HemisphereLight(new T.Color(.88,.94,1.0),new T.Color(.36,.40,.22),2.7));
-  const sun=new T.DirectionalLight(new T.Color(1,.95,.86),3.9);sun.position.copy(SUN).multiplyScalar(70);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-27,right:27,top:27,bottom:-27,near:5,far:140});sun.shadow.mapSize.set(4096,4096);sun.shadow.bias=-.0005;sun.shadow.normalBias=.03;sun.shadow.radius=2.2;sun.shadow.intensity=.86;sun.target.position.set(-2,0,0);scene.add(sun,sun.target);
+  const sun=new T.DirectionalLight(new T.Color(1,.95,.86),7);sun.position.copy(SUN).multiplyScalar(70);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-27,right:27,top:27,bottom:-27,near:5,far:140});sun.shadow.mapSize.set(4096,4096);sun.shadow.bias=-.0005;sun.shadow.normalBias=.03;sun.shadow.radius=2.2;sun.shadow.intensity=.97;sun.target.position.set(-2,0,0);scene.add(sun,sun.target);U.uSunU.value.set(SUN.z,0,-SUN.x).normalize();U.uSunV.value.crossVectors(SUN,U.uSunU.value);
   gl.shadowMap.enabled=true;gl.shadowMap.type=T.PCFSoftShadowMap;gl.shadowMap.autoUpdate=false;
   U.uN.value=noiseTex();const M=makeMats(X);
   // ---- 地形與房屋 ----
