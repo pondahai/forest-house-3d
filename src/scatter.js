@@ -13,6 +13,7 @@ function topLimit(x,z){let l=99;const a=angL(x,z),r=hypot(x-CAM.x,z-CAM.z);
   const b=atan2(-9-x,-2-z)*180/PI,q=hypot(x+9,z+2);if(b>46&&b<98&&q<130&&x<-9)l=min(l,3.0-.07*q-(q<8?.6:0));
   return l}
 function scatter(n,r0,r1,ok,cb){let k=0;for(let i=0;i<n*8&&k<n;i++){const a=R()*6.283,r=sqrt(lerp(r0*r0,r1*r1,R())),x=-1.5+cos(a)*r,z=.5+sin(a)*r;pathSet=SEG0;const y=ok(x,z,r);pathSet=SEG;if(!y)continue;cb(x,TH(x,z),z,r);k++}}
+let backHill=[];
 function plantAll(scene,M,G){
   const add=(k,o)=>(L[k]??=[]).push(o),L={};
   // ---- 樹種 ----
@@ -36,6 +37,9 @@ function plantAll(scene,M,G){
   // ---- 遠景樹冠 ----
   seed(107);const far=[[],[],[],[]];for(let i=0;i<11500;i++){const a=rr(10,165)*PI/180,r=lerp(70,760,R()**1.55),x=CAM.x-sin(a)*r,z=CAM.z-cos(a)*r;if(x>20&&r<90)continue;const y=base(x,z);if(y<-40.6&&r>560)continue;const s=r>300?rr(6.5,11):rr(9,15);if(y+s*.9>topLimit(x,z))continue;far[floor(R()*4)].push({x,y:y-1.5,z,s,sy:rr(.75,1.05),ry:R()*3.14,c:leafTint(.2)})}
   for(let i=0;i<420;i++){const a=R()*6.283,r=sqrt(R())*92,x=-420+cos(a)*r,z=-214+sin(a)*r,y=base(x,z);if(y<-39||angL(x,z)>65.6)continue;const s=rr(6,9);far[floor(R()*4)].push({x,y:y-1.2,z,s,sy:rr(.75,1),ry:R()*3.14,c:leafTint(.2)})}
+  // 背向城市的山坡：步行看不到，自由模式飛高時才會看到
+  {const keep=_s,n0=scene.children.length,back=[[],[],[],[]];seed(108);for(let i=0;i<8000;i++){const a=rr(150,362)*PI/180,r=lerp(62,460,R()**1.5),x=CAM.x-sin(a)*r,z=CAM.z-cos(a)*r;if(r<92&&x<60&&z<68)continue;const s=r>220?rr(10,16):rr(8,13);back[floor(R()*4)].push({x,y:base(x,z)-1.5,z,s,sy:rr(.75,1.05),ry:R()*3.14,c:leafTint(.2)})}
+    back.forEach((l,i)=>inst(scene,FR[i],M.far,l,{cast:false,recv:false,split:8}));_s=keep;for(const m of backHill=scene.children.slice(n0))m.visible=false}
   far.forEach((l,i)=>inst(scene,FR[i],M.far,l,{cast:false,recv:false,split:16}));
   // ---- 竹叢（畫面左側） ----
   const BM=[bamboo({seed:5,n:15,h:11,rad:.9}),bamboo({seed:6,n:12,h:9.5,rad:.8})];const bl=[[-6.6,10.3,0],[-9.6,9.9,1],[-8.2,11.9,0],[-4.6,12.2,1],[-12.6,11.2,0]];

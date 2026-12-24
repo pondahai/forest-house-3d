@@ -99,16 +99,27 @@ void main(){vec3 k=texture2D(c,v).rgb;
         if(!ok){if(walkable(x,P.z)&&!hit(x,P.z,P.y))z=P.z;else if(walkable(P.x,z)&&!hit(P.x,z,P.y))x=P.x;else return}}
       if(hit(x,z,P.y))return;P.x=x;P.z=z;const[g,k]=ground(x,z,P.y);if(g>-90){P.y+=clamp(g-P.y,-.05,.05);gk=k||(pd(x,z)[3]>.5?'g':'d')}}}
   const VIEWS=[['照片視角',CAM.x,CAM.z,CAM.y-EYE,CAM.yaw,CAM.pitch],['門前棧板',-.2,2.0,0,.28,.10],['一樓客廳',-1.75,-3.5,0,.95,-.04],['二樓陽台',-8.65,-.55,F,1.22,-.03],['屋下小徑',-11.0,1.0,-1.8,-.95,.20],['屋後山徑',1.35,-6.6,.2,2.95,.12],['二樓書桌',-2.6,-1.86,F,PI,-.56],['廚房',-.95,-7.02,0,.82,-.2],['廁所',-6.2,-7.02,0,-1.02,-.36],['視聽室',-1.75,-5.05,BF,PI-.5,-.1],['AI 主機室',-6.3,-7.0,F,-.62,-.2]];
-  function go(i){const v=VIEWS[i];[P.x,P.z,P.y,P.yaw,P.pitch]=v.slice(1);P.vx=P.vz=0;const g=ground(P.x,P.z,P.y+.3)[0];if(i&&g>-90)P.y=g;document.querySelectorAll('#views button').forEach((b,j)=>b.setAttribute('aria-pressed',i==j))}
+  function go(i){const v=VIEWS[i];[P.x,P.z,P.y,P.yaw,P.pitch]=v.slice(1);P.vx=P.vy=P.vz=0;const g=ground(P.x,P.z,P.y+.3)[0];if(i&&g>-90)P.y=g;document.querySelectorAll('#views button').forEach((b,j)=>b.setAttribute('aria-pressed',i==j))}
+  // ---- 自由模式：可飛行、穿牆，只擋地面與場景邊緣 ----
+  let fly=false;const FR=48,FH=45,under=(x,z)=>x>-W&&x<0&&z>-D&&z<-REC?BF:TH(x,z);
+  function soar(dx,dy,dz){let x=P.x+dx,z=P.z+dz;const q=hypot(x+3,z+3);if(q>FR){x=-3+(x+3)*FR/q;z=-3+(z+3)*FR/q}
+    const e=P.y+EYE+dy,ok=(a,b)=>under(a,b)-e<.8;if(!ok(x,z)){if(ok(x,P.z))z=P.z;else if(ok(P.x,z))x=P.x;else{x=P.x;z=P.z}}
+    P.x=x;P.z=z;P.y=clamp(e,under(x,z)+.35,FH)-EYE}
+  // 回到步行：腳下能站就落在腳下，否則落到最近的步道
+  function land(){const at=(x,z,y)=>{let g=ground(x,z,y)[0];if(g<-90)return 0;g=ground(x,z,g)[0];const o=P.y;P.y=g;[x,z]=resolve(x,z);if(!hit(x,z,g)&&walkable(x,z)&&abs(ground(x,z,g)[0]-g)<.3){P.x=x;P.z=z;return 1}P.y=o;return 0};
+    if(at(P.x,P.z,P.y)||at(P.x,P.z,P.y+EYE))return;const p=pd(P.x,P.z),y=TH(p[4],p[5]);if(!at(p[4],p[5],y))go(0)}
+  function setFly(v){if(v==fly)return;fly=v;P.vx=P.vy=P.vz=P.bob=0;for(const k of['u','d'])key[k]=0;if(!v)land();for(const m of backHill)m.visible=v;document.body.classList.toggle('fly',v);const b=$('#fly');b.setAttribute('aria-pressed',v);b.textContent='自由模式：'+(v?'開':'關');$('#run').textContent=v?'加速':'快走'}
   // ---- 輸入 ----
-  const key={},K={KeyW:'f',ArrowUp:'f',KeyS:'b',ArrowDown:'b',KeyA:'l',ArrowLeft:'l',KeyD:'r',ArrowRight:'r',ShiftLeft:'s',ShiftRight:'s'};let on=false,joy=[0,0];
-  addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(K[e.code]){if(!on)return;key[K[e.code]]=1;e.preventDefault()}else if(/^Digit\d$/.test(e.code)&&on)go((+e.code[5]+9)%10);else if(e.code=='Minus'&&on)go(10);else if(e.code=='KeyM')$('#snd').click();else if(e.code=='KeyH')$('#hud').classList.toggle('off')});
+  const key={},K={KeyW:'f',ArrowUp:'f',KeyS:'b',ArrowDown:'b',KeyA:'l',ArrowLeft:'l',KeyD:'r',ArrowRight:'r',ShiftLeft:'s',ShiftRight:'s',KeyE:'u',Space:'u',KeyQ:'d',KeyC:'d'};let on=false,joy=[0,0];
+  addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(K[e.code]){if(!on||!fly&&/[ud]/.test(K[e.code]))return;key[K[e.code]]=1;e.preventDefault()}else if(/^Digit\d$/.test(e.code)&&on)go((+e.code[5]+9)%10);else if(e.code=='Minus'&&on)go(10);else if(e.code=='KeyF'&&on){if(!e.repeat)setFly(!fly)}else if(e.code=='KeyM')$('#snd').click();else if(e.code=='KeyH')$('#hud').classList.toggle('off')});
   addEventListener('keyup',e=>{if(K[e.code])key[K[e.code]]=0});addEventListener('blur',()=>{for(const k in key)key[k]=0});
   const cv=$('#view'),look=(dx,dy,s)=>{P.yaw-=dx*s;P.pitch=clamp(P.pitch-dy*s,-1.45,1.45)};
   addEventListener('mousemove',e=>{if(document.pointerLockElement==cv&&abs(e.movementX)<250)look(e.movementX,e.movementY,.0021)});
   const lock=()=>{if(touch)return;try{const r=cv.requestPointerLock?.();r?.catch?.(()=>{})}catch(e){}};
   let drag=null;cv.addEventListener('pointerdown',e=>{if(!on||drag)return;menu(false);if(e.pointerType=='mouse'&&document.pointerLockElement!=cv)lock();drag={id:e.pointerId,x:e.clientX,y:e.clientY};try{cv.setPointerCapture(e.pointerId)}catch(e){}});
   cv.addEventListener('pointermove',e=>{if(drag&&e.pointerId==drag.id&&document.pointerLockElement!=cv){look(e.clientX-drag.x,e.clientY-drag.y,.0042);drag.x=e.clientX;drag.y=e.clientY}});for(const n of['pointerup','pointercancel'])cv.addEventListener(n,e=>{if(drag&&e.pointerId==drag.id)drag=null});
+  $('#fly').onclick=()=>{setFly(!fly);$('#fly').blur();menu(false)};
+  for(const[s,k]of[['#up','u'],['#down','d']]){const b=$(s);b.addEventListener('pointerdown',e=>{key[k]=1;try{b.setPointerCapture(e.pointerId)}catch(x){}});for(const n of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,()=>key[k]=0)}
   const jb=$('#joy'),kn=$('#joy i');let jid=null;const jm=e=>{const r=jb.getBoundingClientRect();let x=(e.clientX-r.left)/r.width*2-1,y=(e.clientY-r.top)/r.height*2-1;const l=max(1,hypot(x,y));x/=l;y/=l;joy=[x,y];kn.style.transform=`translate(${x*34}px,${y*34}px)`};
   jb.addEventListener('pointerdown',e=>{if(jid!=null)return;jid=e.pointerId;try{jb.setPointerCapture(jid)}catch(e){}jm(e)});jb.addEventListener('pointermove',e=>{if(e.pointerId==jid)jm(e)});for(const n of['pointerup','pointercancel'])jb.addEventListener(n,e=>{if(e.pointerId!=jid)return;jid=null;joy=[0,0];kn.style.transform=''});
   // ---- 聲音（即時合成） ----
@@ -129,11 +140,13 @@ void main(){vec3 k=texture2D(c,v).rgb;
   prog(100,'');document.body.classList.add('ready');$('#start').disabled=false;go(0);
   let last=performance.now();U.uW.value=reduce?0:1;
   function upd(dt){
+    if(fly){const f=on?(key.f?1:0)-(key.b?1:0)-joy[1]:0,r=on?(key.r?1:0)-(key.l?1:0)+joy[0]:0,h=on?(key.u?1:0)-(key.d?1:0):0,sn=sin(P.yaw),cs=cos(P.yaw),cp=cos(P.pitch),sp=key.s||run?14:5,k=1-exp(-dt*5);
+      const x=-sn*cp*f+cs*r,y=sin(P.pitch)*f+h,z=-cs*cp*f-sn*r,l=max(1,hypot(x,y,z));P.vx+=(x/l*sp-P.vx)*k;P.vy+=(y/l*sp-P.vy)*k;P.vz+=(z/l*sp-P.vz)*k;soar(P.vx*dt,P.vy*dt,P.vz*dt);return}
     const f=(key.f?1:0)-(key.b?1:0)-joy[1],r=(key.r?1:0)-(key.l?1:0)+joy[0],l=max(1,hypot(f,r)),sp=key.s||run?3.4:1.75,sn=sin(P.yaw),cs=cos(P.yaw);
     const tx=on?(-sn*f+cs*r)/l*sp:0,tz=on?(-cs*f-sn*r)/l*sp:0,k=1-exp(-dt*9);P.vx+=(tx-P.vx)*k;P.vz+=(tz-P.vz)*k;
     const ox=P.x,oz=P.z;if(hypot(P.vx,P.vz)>.01)move(P.vx*dt,P.vz*dt);const mv=hypot(P.x-ox,P.z-oz),ob=P.bob;P.bob+=mv*4.3;if(floor(P.bob/PI)!=floor(ob/PI))step(gk,key.s||run?1.2:.8);
     const[g]=ground(P.x,P.z,P.y);if(g>-90)P.y+=clamp(g-P.y,-dt*4,dt*4)}
-  function pose(){const v=min(1,hypot(P.vx,P.vz)/1.7),b=reduce?0:v;P.ey=P.ey===undefined||abs(P.ey-P.y)>.6?P.y:lerp(P.ey,P.y,.28);cam.position.set(P.x+cos(P.yaw)*cos(P.bob*.5)*.010*b,P.ey+EYE+sin(P.bob)*.018*b,P.z-sin(P.yaw)*cos(P.bob*.5)*.010*b);cam.rotation.set(P.pitch,P.yaw,0);
+  function pose(){const v=min(1,hypot(P.vx,P.vz)/1.7),b=reduce||fly?0:v;P.ey=fly||P.ey===undefined||abs(P.ey-P.y)>.6?P.y:lerp(P.ey,P.y,.28);cam.position.set(P.x+cos(P.yaw)*cos(P.bob*.5)*.010*b,P.ey+EYE+sin(P.bob)*.018*b,P.z-sin(P.yaw)*cos(P.bob*.5)*.010*b);cam.rotation.set(P.pitch,P.yaw,0);
     const x=cam.position;U.uIn.value=x.x>-W+.1&&x.x<-.1&&(x.z>-D&&x.z<-REC-.15||x.y<2.7&&x.z>-9.1&&x.z<=-D||x.y>F&&x.y<5.6&&x.x<-4.6&&x.z>-9.1&&x.z<=-D)?1:0;coM.uniforms.ex.value+=((U.uIn.value?1.55:.93)-coM.uniforms.ex.value)*.05}
   function loop(n){requestAnimationFrame(loop);const raw=n-last;last=n;const dt=min(.05,raw/1000);if(document.hidden||auto.pause)return;if(!reduce)U.uT.value+=dt;upd(dt);pose();desk.tick(n,cam);draw();
     if(A&&snd&&A.a.currentTime>A.next){bird();A.next=A.a.currentTime+.8+Math.random()*4.5}
@@ -143,6 +156,6 @@ void main(){vec3 k=texture2D(c,v).rgb;
       else if(m>37&&ratio>.62){auto.prev=m;auto.last=ratio;ratio=max(.6,ratio*.82);size();warm=0}
       else auto.prev=0}}}
   requestAnimationFrame(loop);
-  self.__w={desk,P,cam,scene,gl,go,draw,upd,pose,key,U,Q,TH,pd,ground,move,hit,walkable,COL,SURF,VIEWS,auto,coM,setRatio:r=>{ratio=r;size()},get ratio(){return ratio},start(){on=true;document.body.classList.add('play')}};
+  self.__w={setFly,get fly(){return fly},desk,P,cam,scene,gl,go,draw,upd,pose,key,U,Q,TH,pd,ground,move,hit,walkable,COL,SURF,VIEWS,auto,coM,setRatio:r=>{ratio=r;size()},get ratio(){return ratio},start(){on=true;document.body.classList.add('play')}};
 }
 boot().catch(e=>{console.error(e);prog(0,'載入時發生錯誤：'+e.message)});
