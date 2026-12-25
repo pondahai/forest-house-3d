@@ -52,8 +52,8 @@ kbd{font:inherit;opacity:.65;margin-right:7px}
 .touch #hud{inset:0 0 auto auto;flex-flow:column;align-items:flex-end;justify-content:flex-start;width:min(300px,100%);padding:calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 0 12px;max-height:100%;pointer-events:none}
 .touch #hud>*{pointer-events:auto}.touch #menu{display:block}.touch #views,.touch #opt{display:none}
 .touch #hud.open{overflow-y:auto}.touch #hud.open #views,.touch #hud.open #opt{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%}
-.touch:has(#hud.open) :is(#run,.ud){display:none}.touch #views button:last-child{grid-column:1/-1}
-@media(max-height:480px){.touch #hud.open{width:min(450px,100%)}.touch #hud.open #views{grid-template-columns:repeat(3,1fr)}.touch #views button:last-child{grid-column:auto}.touch #hud.open #opt{grid-template-columns:repeat(4,1fr)}.touch #hud.open #opt button{padding:0 4px}}
+.touch:has(#hud.open) :is(#run,.ud){display:none}.touch #views button:last-child:nth-child(odd){grid-column:1/-1}
+@media(max-height:480px){.touch #hud.open{width:min(450px,100%)}.touch #hud.open #views{grid-template-columns:repeat(3,1fr)}.touch #views button:last-child:nth-child(odd){grid-column:auto}.touch #hud.open #opt{grid-template-columns:repeat(4,1fr)}.touch #hud.open #opt button{padding:0 4px}}
 .touch #hud.open button{background:rgba(14,22,14,.82)}.touch #hud.open #views button[aria-pressed=true]{background:var(--leaf)}
 @media(max-width:760px){body:not(.touch) #views{flex-wrap:nowrap;overflow-x:auto;width:100%}#views button{flex:none}kbd,#help{display:none}#opt{flex-wrap:wrap}}
 </style>

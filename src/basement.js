@@ -13,8 +13,19 @@ function buildBasement(){
   SURF.push({x0:-5.6,x1:-1.9,z0:-6.55,z1:-5.5,k:'w',f:x=>-clamp((x+5.6)/3.64)*2.9});
   rail(-5.55,-5.5,-2.5,-5.5,0);metal.box(-2.51,-2.49,0,.6,-6.5,-6.47,1);metal.box(-2.51,-2.49,.58,.6,-6.5,-5.5,1);
   // 樓梯隔牆、器材間門
-  cbox(-W+.3,-1.9,BF-.03,BC,-5.5,-5.4);
-  wood.box(-6.42,-5.68,BF,BF+2.02,-5.4,-5.375,1.5,[.6,.55,.48],0,0,1);metal.box(-5.8,-5.68-.1,BF+1,BF+1.02,-5.375,-5.33,1);
+  wall('x',-W+.3,-1.9,BF-.03,BC,-5.5,-5.4,[[-6.42,-5.68,BF,BF+2.02]]);
+  // 樓梯下收納室：門往內推開靠左牆，深處隨樓梯變矮
+  wood.box(-6.45,-6.415,BF+.01,BF+2.0,-6.23,-5.5,1.5,[.6,.55,.48],0,0,1);metal.box(-6.415,-6.37,BF+1,BF+1.02,-6.17,-6.05,1);col(-6.5,-6.42,BF,BF+2,-6.23,-5.5);
+  for(let i=0;i<14;i++){const x=-5.6+i*.26,y=-(i+1)*2.9/15;wood.box(x,x+.018,y-.01,y+.144,-6.5,-5.5,1.5,[.9,.9,.9],i*.17,0)} // 踢面板，擋住收納室與樓梯間的視線
+  for(let x=-4.1;x<-2.65;x+=.25)col(x,x+.25,BF,-(x+5.85)/3.64*2.9-.05,-6.55,-5.5);
+  {const box=(x0,x1,y0,y1,z0,z1,c)=>{fabric.box(x0,x1,BF+y0,BF+y1,z0,z1,1,c);const z=(z0+z1)/2;inner.box(x0-.002,x1+.002,BF+y1,BF+y1+.002,z-.03,z+.03,1,[.34,.25,.14]);inner.box(x0-.002,x0,BF+y1-.1,BF+y1,z-.03,z+.03,1,[.34,.25,.14])};
+   const kr=[.27,.17,.085],kd=[.22,.135,.065];box(-4.0,-3.5,.0,.38,-6.48,-6.02,kr);box(-3.97,-3.58,.382,.68,-6.45,-6.07,kd);box(-3.95,-3.5,0,.32,-5.96,-5.55,kd);box(-3.46,-3.05,0,.34,-6.4,-5.9,kr);
+   // 後牆層板：備用線材與工具箱
+   for(const y of[1.05,1.45]){wood.box(-6.2,-5.0,BF+y,BF+y+.028,-6.53,-6.31,1.5,w1);for(const x of[-6.05,-5.15])metal.box(x-.01,x+.01,BF+y-.012,BF+y,-6.53,-6.33,1)}col(-6.2,-5.0,BF+1.0,BF+1.75,-6.55,-6.36);
+   inner.box(-6.1,-5.75,BF+1.078,BF+1.24,-6.51,-6.34,1,[.36,.03,.02]);metal.box(-6.0,-5.85,BF+1.275,BF+1.29,-6.435,-6.415,1);for(const x of[-6.0,-5.865])metal.box(x,x+.015,BF+1.24,BF+1.29,-6.435,-6.415,1);
+   const coil=(x,y,z,c)=>{const p=[];for(let i=0;i<=96;i++){const a=i/24*2*PI;p.push(V(x+cos(a)*.085,y+.01+i*.00036,z+sin(a)*.085))}inner.tube(p,p.map(()=>.007),6,1,()=>c)};
+   coil(-5.55,BF+1.078,-6.42,dk);coil(-5.3,BF+1.078,-6.42,[.3,.12,.02]);
+   for(const[x,c]of[[-6.02,[.16,.17,.16]],[-5.68,[.05,.09,.1]],[-5.34,[.16,.17,.16]]])inner.box(x-.14,x+.14,BF+1.478,BF+1.64,-6.51,-6.33,1,c)}
   for(const x of[-6.45,-5.68])metal.box(x,x+.03,BF,BF+2.05,-5.4,-5.365,1);metal.box(-6.45,-5.65,BF+2.02,BF+2.05,-5.4,-5.365,1);
   // 高窗、捲簾盒
   frame('z',-4.3,-1.2,-1.1,-.4,-W+.15,3);inner.box(-6.55,-6.46,-.42,-.33,-4.4,-1.1,1,[.3,.3,.28]);fabric.box(-6.52,-6.512,-.56,-.42,-4.32,-1.18,1,[.16,.155,.14]);
@@ -75,7 +86,7 @@ function buildBasement(){
 function steelDisc(x,y,z,pf){let prev=null;const n=28;for(const[r,d]of pf){const row=[];for(let k=0;k<=n;k++){const t=k/n*2*PI;row.push(cer.v(x+cos(t)*r,y+sin(t)*r,z-d,cos(t)*.3,sin(t)*.3,-1,0,0,.022,0,.023,.025))}if(prev)for(let k=0;k<n;k++){cer.i.push(prev[k],row[k],prev[k+1],row[k],row[k+1],prev[k+1]);cer.i.push(prev[k],prev[k+1],row[k],row[k],prev[k+1],row[k+1])}prev=row}}
 function basementLive(scene){
   const glow=(r,g,b)=>new T.MeshBasicMaterial({color:new T.Color(r,g,b)}),add=(geo,m,x,y,z,ry=0)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.rotation.y=ry;scene.add(o);return o};
-  const lm=glow(2.0,1.55,1.0);for(const[x,z]of[[-5.4,-4.9],[-1.4,-4.9],[-1.4,-2.2],[-1.2,-6.0]])add(new T.CylinderGeometry(.05,.05,.012,20),lm,x,BC-.005,z);
+  const lm=glow(2.0,1.55,1.0);for(const[x,z]of[[-5.4,-4.9],[-1.4,-4.9],[-1.4,-2.2],[-1.2,-6.0],[-5.95,-5.98]])add(new T.CylinderGeometry(.05,.05,.012,20),lm,x,BC-.005,z);
   add(new T.CylinderGeometry(.13,.13,.035,32),glow(2.1,2.2,2.3),-5.65,5.585,-7.3);
   // 踢腳燈條
   add(new T.BoxGeometry(3.4,.012,.012),glow(1.5,.95,.45),-3.75,BF+.1,-5.352);add(new T.BoxGeometry(.012,.012,4.2),glow(1.5,.95,.45),-.385,BF+.1,-3.1);

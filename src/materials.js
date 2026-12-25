@@ -4,7 +4,7 @@ const AO_GLSL=`
 uniform sampler2D uN;uniform float uT,uAmb;varying vec3 vWP;float indoor=0.;
 float win(vec3 p,vec3 n,vec3 c,float s){vec3 d=c-p;float l=dot(d,d);return s*(.35+.65*max(0.,dot(n,d/sqrt(l+.01))))/(1.+l*.30);}
 float houseAO(vec3 p,vec3 n){vec3 q=p+n*.06;float a=1.,s=.13;
- if(q.y<-.27&&q.y>-3.&&q.x>-6.6&&q.x<-.3&&q.z>-6.58&&q.z<-.72){indoor=1.;s=.10+win(q,n,vec3(-6.75,-.72,-2.75),.95)+win(q,n,vec3(-3.4,-.45,-3.2),.5)+win(q,n,vec3(-1.3,-.4,-5.4),.45)+win(q,n,vec3(-3.4,-1.5,-1.),.18);return min(1.,s*.62);}
+ if(q.y<-.27&&q.y>-3.&&q.x>-6.6&&q.x<-.3&&q.z>-6.58&&q.z<-.72){indoor=1.;s=.10+(q.z<-5.45&&q.x<-2.6&&q.y<-.05-(q.x+5.6)*.797?win(q,n,vec3(-5.9,-.45,-5.95),.85):0.)+win(q,n,vec3(-6.75,-.72,-2.75),.95)+win(q,n,vec3(-3.4,-.45,-3.2),.5)+win(q,n,vec3(-1.3,-.4,-5.4),.45)+win(q,n,vec3(-3.4,-1.5,-1.),.18);return min(1.,s*.62);}
  if(q.z<-6.78&&q.z>-9.06&&q.x>-6.53&&q.x<-4.77&&q.y>3.18&&q.y<5.62){indoor=1.;s+=win(q,n,vec3(-5.65,5.5,-7.4),.75)+win(q,n,vec3(-6.05,4.3,-6.6),.25);return min(1.,s*.72);}
  bool in1=q.x>-6.6&&q.x<-.3&&q.z>-6.58&&q.z<-.72&&q.y>-.02&&q.y<6.2;
  if(in1){indoor=1.;
@@ -15,12 +15,13 @@ float houseAO(vec3 p,vec3 n){vec3 q=p+n*.06;float a=1.,s=.13;
  if(q.z<-6.8&&q.z>-9.06&&q.y>-.02&&q.y<2.72){
   if(q.x>-6.53&&q.x<-4.77){indoor=1.;s+=win(q,n,vec3(-6.6,1.8,-7.94),.5)+win(q,n,vec3(-5.65,2.6,-7.6),.5)+win(q,n,vec3(-6.05,1.2,-6.6),.2);return min(1.,s*.68);}
   if(q.x>-3.23&&q.x<-.62){indoor=1.;s+=win(q,n,vec3(-2.07,1.6,-9.15),.7)+win(q,n,vec3(-.55,1.6,-7.9),.5)+win(q,n,vec3(-1.9,2.6,-7.6),.5)+win(q,n,vec3(-1.04,1.2,-6.6),.2);return min(1.,s*.68);}}
+ if(q.x>-4.62&&q.x<-3.38&&q.z<-6.8&&q.z>-9.2&&q.y<2.93)a*=mix(1.15,1.4,smoothstep(-7.2,-9.3,q.z));
  if(q.z<.25&&q.z>-6.9&&q.x<.02&&q.x>-9.3){
   a*=mix(.55,1.,smoothstep(0.,1.5,6.17-q.y)+step(6.17,q.y));
   bool ub=q.x<-4.45&&q.y<2.98&&(q.x<-6.85||q.z>-.52);if(ub)a*=mix(.45,1.,smoothstep(0.,2.2,2.98-q.y))*(q.z<-.3?.8:1.);
   if(q.y<-.2&&!(q.x<-6.95&&q.z<-4.85))a*=.45;
   if(q.x>-2.43&&q.x<-.35&&q.y<2.56&&q.z>-.55)a*=mix(.55,1.,smoothstep(0.,1.3,2.56-q.y));}
- return clamp(a,0.,1.);}
+ return clamp(a,0.,1.7);}
 `;
 const VTX_H='#include <common>\nvarying vec3 vWP;uniform float uT,uW;\n#ifdef VEG\nattribute float aW;\n#endif\n';
 const VTX_B=`#include <begin_vertex>
