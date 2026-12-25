@@ -94,10 +94,19 @@ void main(){vec3 k=texture2D(c,v).rgb;
   function resolve(x,z){for(let n=0;n<4;n++){const c=hit(x,z,P.y);if(!c)break;const a=[x-(c[0]-PR),(c[1]+PR)-x,z-(c[4]-PR),(c[5]+PR)-z],m=min(...a);if(m==a[0])x=c[0]-PR-1e-4;else if(m==a[1])x=c[1]+PR+1e-4;else if(m==a[2])z=c[4]-PR-1e-4;else z=c[5]+PR+1e-4}return[x,z]}
   const LIM=.28;
   function walkable(x,z){const[g,k]=ground(x,z,P.y);if(g<-90)return 0;return k?1:pd(x,z)[0]<=LIM+1e-3&&g>P.y-.9}
-  function move(dx,dz){const n=max(1,Math.ceil(hypot(dx,dz)/.08));for(let i=0;i<n;i++){let x=P.x+dx/n,z=P.z+dz/n;[x,z]=resolve(x,z);
+  // 機器人的碰撞：只擋「越走越近」的方向，切線方向可以沿著它滑開。兩側都沒路時（例如收納室門口）頂著它約 0.8 秒就放行，不會把人關住
+  const BOT=.5,bot={x:0,z:0,on:false,free:false,hold:0,touch:false};
+  function track(){const s=robot.S.s;[bot.x,bot.z]=robot.xz(s);bot.on=!fly&&abs(P.y-robot.lev(s))<1.5;if(!bot.on||hypot(P.x-bot.x,P.z-bot.z)>BOT+.04){bot.free=false;if(!bot.touch)bot.hold=0}}
+  function dodge(x,z){if(!bot.on||bot.free)return[x,z];const a=P.x-bot.x,b=P.z-bot.z,d0=hypot(a,b),d=hypot(x-bot.x,z-bot.z);if(d>=BOT||d>=d0)return[x,z];bot.touch=true;
+    const r=min(d0,BOT)+1e-4;return d<.02?[P.x,P.z]:[bot.x+(x-bot.x)/d*r,bot.z+(z-bot.z)/d*r]}
+  // 每一幀：機器人靠過來時把人輕輕推開；推不動（背後是牆）就維持原位，讓它通過
+  function nudge(dt){track();if(!bot.on)return;const a=P.x-bot.x,b=P.z-bot.z,d=hypot(a,b);
+    if(bot.touch){const h=atan2(b,a),open=k=>[.4,.8,1.2,1.57].every(q=>{const x=bot.x+cos(h+q*k)*(BOT+.01),z=bot.z+sin(h+q*k)*(BOT+.01);return!hit(x,z,P.y)&&walkable(x,z)});bot.hold+=dt;if(bot.hold>(open(1)||open(-1)?4:.8)){bot.free=true;bot.hold=0}}else bot.hold=max(0,bot.hold-dt*2);
+    bot.touch=false;if(bot.free||d>=BOT)return;const m=min(BOT-d,dt*1.4),y=robot.yawAt(robot.S.s);if(d>.02)move(a/d*m,b/d*m);else move(cos(y)*m,-sin(y)*m)}
+  function move(dx,dz){const n=max(1,Math.ceil(hypot(dx,dz)/.08));for(let i=0;i<n;i++){let x=P.x+dx/n,z=P.z+dz/n;[x,z]=dodge(...resolve(x,z));if(x==P.x&&z==P.z)return;[x,z]=resolve(x,z);
       if(!walkable(x,z)){const p=pd(x,z),d=p[0]-LIM;let ok=0;if(d<.3){const l=hypot(p[4]-x,p[5]-z)||1;let a=x+(p[4]-x)/l*d,b=z+(p[5]-z)/l*d;[a,b]=resolve(a,b);if(walkable(a,b)){x=a;z=b;ok=1}}
         if(!ok){if(walkable(x,P.z)&&!hit(x,P.z,P.y))z=P.z;else if(walkable(P.x,z)&&!hit(P.x,z,P.y))x=P.x;else return}}
-      if(hit(x,z,P.y))return;P.x=x;P.z=z;const[g,k]=ground(x,z,P.y);if(g>-90){P.y+=clamp(g-P.y,-.05,.05);gk=k||(pd(x,z)[3]>.5?'g':'d')}}}
+      if(hit(x,z,P.y))return;if(bot.on&&!bot.free){const d=hypot(x-bot.x,z-bot.z);if(d<BOT-1e-3&&d<hypot(P.x-bot.x,P.z-bot.z)-1e-6){bot.touch=true;return}}P.x=x;P.z=z;const[g,k]=ground(x,z,P.y);if(g>-90){P.y+=clamp(g-P.y,-.05,.05);gk=k||(pd(x,z)[3]>.5?'g':'d')}}}
   const robot=robotLive(scene,ground);
   const VIEWS=[['照片視角',CAM.x,CAM.z,CAM.y-EYE,CAM.yaw,CAM.pitch],['門前棧板',-.2,2.0,0,.28,.10],['一樓客廳',-1.75,-3.5,0,.95,-.04],['二樓陽台',-8.65,-.55,F,1.22,-.03],['屋下小徑',-11.0,1.0,-1.8,-.95,.20],['屋後山徑',1.35,-6.6,.2,2.95,.12],['二樓書桌',-2.6,-1.86,F,PI,-.56],['廚房',-.95,-7.02,0,.82,-.2],['廁所',-6.2,-7.02,0,-1.02,-.36],['視聽室',-1.75,-5.05,BF,PI-.5,-.1],['AI 主機室',-6.3,-7.0,F,-.62,-.2],['收納室',-3.9,-10.86,0,PI+.07,-.2]];
   function go(i){const v=VIEWS[i];[P.x,P.z,P.y,P.yaw,P.pitch]=v.slice(1);P.vx=P.vy=P.vz=0;const g=ground(P.x,P.z,P.y+.3)[0];if(i&&g>-90)P.y=g;document.querySelectorAll('#views button').forEach((b,j)=>b.setAttribute('aria-pressed',i==j))}
@@ -149,7 +158,7 @@ void main(){vec3 k=texture2D(c,v).rgb;
     const[g]=ground(P.x,P.z,P.y);if(g>-90)P.y+=clamp(g-P.y,-dt*4,dt*4)}
   function pose(){const v=min(1,hypot(P.vx,P.vz)/1.7),b=reduce||fly?0:v;P.ey=fly||P.ey===undefined||abs(P.ey-P.y)>.6?P.y:lerp(P.ey,P.y,.28);cam.position.set(P.x+cos(P.yaw)*cos(P.bob*.5)*.010*b,P.ey+EYE+sin(P.bob)*.018*b,P.z-sin(P.yaw)*cos(P.bob*.5)*.010*b);cam.rotation.set(P.pitch,P.yaw,0);
     const x=cam.position;U.uIn.value=x.x>-W+.1&&x.x<-.1&&(x.z>-D&&x.z<-REC-.15||x.y<2.7&&x.z>-9.1&&x.z<=-D||x.y>F&&x.y<5.6&&x.x<-4.6&&x.z>-9.1&&x.z<=-D)?1:0;coM.uniforms.ex.value+=((U.uIn.value?1.55:.93)-coM.uniforms.ex.value)*.05}
-  function loop(n){requestAnimationFrame(loop);const raw=n-last;last=n;const dt=min(.05,raw/1000);if(document.hidden||auto.pause)return;if(!reduce)U.uT.value+=dt;upd(dt);robot.tick(dt,{x:P.x,y:P.y,z:P.z,fly});for(const[k,x,z,v]of robot.S.sfx.splice(0)){const d=1-hypot(P.x-x,P.z-z)/10;if(d>0)step(k,v*d*d)}pose();desk.tick(n,cam,robot);draw();
+  function loop(n){requestAnimationFrame(loop);const raw=n-last;last=n;const dt=min(.05,raw/1000);if(document.hidden||auto.pause)return;if(!reduce)U.uT.value+=dt;upd(dt);robot.tick(dt,{x:P.x,y:P.y,z:P.z,fly});nudge(dt);for(const[k,x,z,v]of robot.S.sfx.splice(0)){const d=1-hypot(P.x-x,P.z-z)/10;if(d>0)step(k,v*d*d)}pose();desk.tick(n,cam,robot);draw();
     if(A&&snd&&A.a.currentTime>A.next){bird();A.next=A.a.currentTime+.8+Math.random()*4.5}
     // 影格過慢就降解析度；若降了沒變快，還原並停止（避免白白犧牲畫質）
     if(auto.on&&raw<250&&++warm>40){acc+=raw;if(++cnt>=60){const m=acc/cnt;acc=cnt=0;
@@ -157,6 +166,6 @@ void main(){vec3 k=texture2D(c,v).rgb;
       else if(m>37&&ratio>.62){auto.prev=m;auto.last=ratio;ratio=max(.6,ratio*.82);size();warm=0}
       else auto.prev=0}}}
   requestAnimationFrame(loop);
-  self.__w={robot,setFly,get fly(){return fly},desk,P,cam,scene,gl,go,draw,upd,pose,key,U,Q,TH,pd,ground,move,hit,walkable,COL,SURF,VIEWS,auto,coM,setRatio:r=>{ratio=r;size()},get ratio(){return ratio},start(){on=true;document.body.classList.add('play')}};
+  self.__w={robot,bot,nudge,setFly,get fly(){return fly},desk,P,cam,scene,gl,go,draw,upd,pose,key,U,Q,TH,pd,ground,move,hit,walkable,COL,SURF,VIEWS,auto,coM,setRatio:r=>{ratio=r;size()},get ratio(){return ratio},start(){on=true;document.body.classList.add('play')}};
 }
 boot().catch(e=>{console.error(e);prog(0,'載入時發生錯誤：'+e.message)});
