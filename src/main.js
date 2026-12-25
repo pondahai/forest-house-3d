@@ -86,7 +86,7 @@ void main(){vec3 k=texture2D(c,v).rgb;
     const q=coM.uniforms;q.c.value=rt.texture;q.a.value=aoT.texture;q.b.value=b1.texture;q.d.value=rt.depthTexture;q.ap.value.set(2/w,2/h);q.ao.value=Q.ao;pass(coM,null)}
   size();addEventListener('resize',size);
   // ---- 玩家 ----
-  const EYE=1.65,P={x:CAM.x,z:CAM.z,y:CAM.y-EYE,yaw:CAM.yaw,pitch:CAM.pitch,vx:0,vz:0,bob:0};let gk='g';
+  const EYE=1.65,P={x:CAM.x,z:CAM.z,y:CAM.y-EYE,yaw:CAM.yaw,pitch:CAM.pitch,dh:0,vx:0,vz:0,bob:0};let gk='g';
   function ground(x,z,y){let b=-99,k='';const inH=x>-W&&x<0&&z>-D&&z<-REC;if(!inH){const t=TH(x,z);if(t<=y+.7){b=t;k=''}}
     for(const s of SURF)if(x>s.x0&&x<s.x1&&z>s.z0&&z<s.z1){const h=s.f?s.f(x):s.y;if(h<=y+.5&&h>b){b=h;k=s.k}}return[b,k]}
   const PR=.24;
@@ -109,7 +109,22 @@ void main(){vec3 k=texture2D(c,v).rgb;
       if(hit(x,z,P.y))return;if(bot.on&&!bot.free){const d=hypot(x-bot.x,z-bot.z);if(d<BOT-1e-3&&d<hypot(P.x-bot.x,P.z-bot.z)-1e-6){bot.touch=true;return}}P.x=x;P.z=z;const[g,k]=ground(x,z,P.y);if(g>-90){P.y+=clamp(g-P.y,-.05,.05);gk=k||(pd(x,z)[3]>.5?'g':'d')}}}
   const robot=robotLive(scene,ground);
   const VIEWS=[['照片視角',CAM.x,CAM.z,CAM.y-EYE,CAM.yaw,CAM.pitch],['門前棧板',-.2,2.0,0,.28,.10],['一樓客廳',-1.75,-3.5,0,.95,-.04],['二樓陽台',-8.65,-.55,F,1.22,-.03],['屋下小徑',-11.0,1.0,-1.8,-.95,.20],['屋後山徑',1.35,-6.6,.2,2.95,.12],['二樓書桌',-2.6,-1.86,F,PI,-.56],['廚房',-.95,-7.02,0,.82,-.2],['廁所',-6.2,-7.02,0,-1.02,-.36],['視聽室',-1.75,-5.05,BF,PI-.5,-.1],['AI 主機室',-6.3,-7.0,F,-.62,-.2],['收納室',-3.9,-10.86,0,PI+.07,-.2]];
-  function go(i){const v=VIEWS[i];[P.x,P.z,P.y,P.yaw,P.pitch]=v.slice(1);P.vx=P.vy=P.vz=0;const g=ground(P.x,P.z,P.y+.3)[0];if(i&&g>-90)P.y=g;document.querySelectorAll('#views button').forEach((b,j)=>b.setAttribute('aria-pressed',i==j))}
+  // ---- 坐下：朝椅子走近就自動坐下；放開方向後再按一次任意方向就起身。離開夠遠之前，同一張椅子不會再次觸發 ----
+  let sit=null,mo=null,idle=false,from=[0,0],tip=0;
+  function glide(x,z,dh,yaw,pitch,t){let w=(yaw-P.yaw)%(2*PI);if(w>PI)w-=2*PI;if(w<-PI)w+=2*PI;mo={x0:P.x,z0:P.z,h0:P.dh,x,z,dh,w,p:pitch-P.pitch,t:0,T:reduce?1e-3:t,e:0}}
+  function gliding(dt){const m=mo;m.t+=dt;const e=ss(0,1,m.t/m.T),d=e-m.e;m.e=e;P.x=lerp(m.x0,m.x,e);P.z=lerp(m.z0,m.z,e);P.dh=lerp(m.h0,m.dh,e);P.yaw+=m.w*d;P.pitch=clamp(P.pitch+m.p*d,-1.45,1.45);if(m.t>=m.T)mo=null}
+  function sitDown(s){sit=s;idle=false;from=[P.x,P.z];P.vx=P.vz=P.bob=0;for(const o of SEAT)o.armed=false;glide(s.x,s.z,EYE-s.h-.72,s.yaw,-.04,.9);
+    $('#sit').textContent=touch?'已坐下，推搖桿就會起身':'已坐下，按任意方向鍵就會起身';document.body.classList.add('sit');clearTimeout(tip);tip=setTimeout(()=>document.body.classList.remove('sit'),4000)}
+  // 起身：從想走的方向開始找站得住的位置，找不到就回到坐下前的地方
+  function standUp(dx,dz){const s=sit,h=atan2(dz,dx);let to=from;
+    find:for(const q of[0,.35,-.35,.7,-.7,1.05,-1.05,1.4,-1.4])for(const r of[.6,.75]){const c=cos(h+q),n=sin(h+q),x=s.x+c*r,z=s.z+n*r;if(s.front&&-sin(s.yaw)*c-cos(s.yaw)*n<.3)continue;
+      let ok=walkable(x,z)&&abs(ground(x,z,P.y)[0]-P.y)<.3;for(let k=s.front?r:.1;ok&&k<=r+1e-6;k+=.1)ok=!hit(s.x+c*k,s.z+n*k,P.y);if(ok&&!hit(x,z,P.y)){to=[x,z];break find}}
+    unsit();P.dh=EYE-s.h-.72;glide(to[0],to[1],0,P.yaw,P.pitch,.5)}
+  function unsit(){sit=mo=null;P.dh=0;for(const o of SEAT)o.armed=false;clearTimeout(tip);document.body.classList.remove('sit')}
+  function findSeat(){const v=hypot(P.vx,P.vz);let b=null,bd=9;for(const s of SEAT){const x=s.x-P.x,z=s.z-P.z,d=hypot(x,z);if(abs(P.y-s.y)>.4||d>s.r+.25){s.armed=true;continue}
+      if(!s.armed||d>s.r||d>=bd||v<.3||x*P.vx+z*P.vz<.7*d*v||s.front&&sin(s.yaw)*x+cos(s.yaw)*z<.5*d)continue;b=s;bd=d}
+    if(b)sitDown(b)}
+  function go(i){unsit();const v=VIEWS[i];[P.x,P.z,P.y,P.yaw,P.pitch]=v.slice(1);P.vx=P.vy=P.vz=0;const g=ground(P.x,P.z,P.y+.3)[0];if(i&&g>-90)P.y=g;document.querySelectorAll('#views button').forEach((b,j)=>b.setAttribute('aria-pressed',i==j))}
   // ---- 自由模式：可飛行、穿牆，只擋地面與場景邊緣 ----
   let fly=false;const FR=48,FH=45,under=(x,z)=>x>-W&&x<0&&z>-D&&z<-REC?BF:TH(x,z);
   function soar(dx,dy,dz){let x=P.x+dx,z=P.z+dz;const q=hypot(x+3,z+3);if(q>FR){x=-3+(x+3)*FR/q;z=-3+(z+3)*FR/q}
@@ -118,7 +133,7 @@ void main(){vec3 k=texture2D(c,v).rgb;
   // 回到步行：腳下能站就落在腳下，否則落到最近的步道
   function land(){const at=(x,z,y)=>{let g=ground(x,z,y)[0];if(g<-90)return 0;g=ground(x,z,g)[0];const o=P.y;P.y=g;[x,z]=resolve(x,z);if(!hit(x,z,g)&&walkable(x,z)&&abs(ground(x,z,g)[0]-g)<.3){P.x=x;P.z=z;return 1}P.y=o;return 0};
     if(at(P.x,P.z,P.y)||at(P.x,P.z,P.y+EYE))return;const p=pd(P.x,P.z),y=TH(p[4],p[5]);if(!at(p[4],p[5],y))go(0)}
-  function setFly(v){if(v==fly)return;fly=v;P.vx=P.vy=P.vz=P.bob=0;for(const k of['u','d'])key[k]=0;if(!v)land();for(const m of backHill)m.visible=v;document.body.classList.toggle('fly',v);const b=$('#fly');b.setAttribute('aria-pressed',v);b.textContent='自由模式：'+(v?'開':'關');$('#run').textContent=v?'加速':'快走'}
+  function setFly(v){if(v==fly)return;fly=v;P.y-=P.dh;unsit();P.vx=P.vy=P.vz=P.bob=0;for(const k of['u','d'])key[k]=0;if(!v)land();for(const m of backHill)m.visible=v;document.body.classList.toggle('fly',v);const b=$('#fly');b.setAttribute('aria-pressed',v);b.textContent='自由模式：'+(v?'開':'關');$('#run').textContent=v?'加速':'快走'}
   // ---- 輸入 ----
   const key={},K={KeyW:'f',ArrowUp:'f',KeyS:'b',ArrowDown:'b',KeyA:'l',ArrowLeft:'l',KeyD:'r',ArrowRight:'r',ShiftLeft:'s',ShiftRight:'s',KeyE:'u',Space:'u',KeyQ:'d',KeyC:'d'};let on=false,joy=[0,0];
   addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(K[e.code]){if(!on||!fly&&/[ud]/.test(K[e.code]))return;key[K[e.code]]=1;e.preventDefault()}else if(/^Digit\d$/.test(e.code)&&on)go((+e.code[5]+9)%10);else if(e.code=='Minus'&&on)go(10);else if(e.code=='Equal'&&on)go(11);else if(e.code=='KeyF'&&on){if(!e.repeat)setFly(!fly)}else if(e.code=='KeyM')$('#snd').click();else if(e.code=='KeyH')$('#hud').classList.toggle('off')});
@@ -153,12 +168,13 @@ void main(){vec3 k=texture2D(c,v).rgb;
     if(fly){const f=on?(key.f?1:0)-(key.b?1:0)-joy[1]:0,r=on?(key.r?1:0)-(key.l?1:0)+joy[0]:0,h=on?(key.u?1:0)-(key.d?1:0):0,sn=sin(P.yaw),cs=cos(P.yaw),cp=cos(P.pitch),sp=key.s||run?14:5,k=1-exp(-dt*5);
       const x=-sn*cp*f+cs*r,y=sin(P.pitch)*f+h,z=-cs*cp*f-sn*r,l=max(1,hypot(x,y,z));P.vx+=(x/l*sp-P.vx)*k;P.vy+=(y/l*sp-P.vy)*k;P.vz+=(z/l*sp-P.vz)*k;soar(P.vx*dt,P.vy*dt,P.vz*dt);return}
     const f=(key.f?1:0)-(key.b?1:0)-joy[1],r=(key.r?1:0)-(key.l?1:0)+joy[0],l=max(1,hypot(f,r)),sp=key.s||run?3.4:1.75,sn=sin(P.yaw),cs=cos(P.yaw);
+    if(!f&&!r)idle=true;if(mo){gliding(dt);return}if(sit){if(on&&idle&&(f||r))standUp(-sn*f+cs*r,-cs*f-sn*r);return}
     const tx=on?(-sn*f+cs*r)/l*sp:0,tz=on?(-cs*f-sn*r)/l*sp:0,k=1-exp(-dt*9);P.vx+=(tx-P.vx)*k;P.vz+=(tz-P.vz)*k;
     const ox=P.x,oz=P.z;if(hypot(P.vx,P.vz)>.01)move(P.vx*dt,P.vz*dt);const mv=hypot(P.x-ox,P.z-oz),ob=P.bob;P.bob+=mv*4.3;if(floor(P.bob/PI)!=floor(ob/PI))step(gk,key.s||run?1.2:.8);
-    const[g]=ground(P.x,P.z,P.y);if(g>-90)P.y+=clamp(g-P.y,-dt*4,dt*4)}
-  function pose(){const v=min(1,hypot(P.vx,P.vz)/1.7),b=reduce||fly?0:v;P.ey=fly||P.ey===undefined||abs(P.ey-P.y)>.6?P.y:lerp(P.ey,P.y,.28);cam.position.set(P.x+cos(P.yaw)*cos(P.bob*.5)*.010*b,P.ey+EYE+sin(P.bob)*.018*b,P.z-sin(P.yaw)*cos(P.bob*.5)*.010*b);cam.rotation.set(P.pitch,P.yaw,0);
+    const[g]=ground(P.x,P.z,P.y);if(g>-90)P.y+=clamp(g-P.y,-dt*4,dt*4);if(on)findSeat()}
+  function pose(){const v=min(1,hypot(P.vx,P.vz)/1.7),b=reduce||fly?0:v;P.ey=fly||P.ey===undefined||abs(P.ey-P.y)>.6?P.y:lerp(P.ey,P.y,.28);cam.position.set(P.x+cos(P.yaw)*cos(P.bob*.5)*.010*b,P.ey+EYE-P.dh+sin(P.bob)*.018*b,P.z-sin(P.yaw)*cos(P.bob*.5)*.010*b);cam.rotation.set(P.pitch,P.yaw,0);
     const x=cam.position;U.uIn.value=x.x>-W+.1&&x.x<-.1&&(x.z>-D&&x.z<-REC-.15||x.y<2.7&&x.z>-9.1&&x.z<=-D||x.y>F&&x.y<5.6&&x.x<-4.6&&x.z>-9.1&&x.z<=-D)?1:0;coM.uniforms.ex.value+=((U.uIn.value?1.55:.93)-coM.uniforms.ex.value)*.05}
-  function loop(n){requestAnimationFrame(loop);const raw=n-last;last=n;const dt=min(.05,raw/1000);if(document.hidden||auto.pause)return;if(!reduce)U.uT.value+=dt;upd(dt);robot.tick(dt,{x:P.x,y:P.y,z:P.z,fly});nudge(dt);for(const[k,x,z,v]of robot.S.sfx.splice(0)){const d=1-hypot(P.x-x,P.z-z)/10;if(d>0)step(k,v*d*d)}pose();desk.tick(n,cam,robot);draw();
+  function loop(n){requestAnimationFrame(loop);const raw=n-last;last=n;const dt=min(.05,raw/1000);if(document.hidden||auto.pause)return;if(!reduce)U.uT.value+=dt;upd(dt);robot.tick(dt,{x:P.x,y:P.y,z:P.z,fly});if(!sit&&!mo)nudge(dt);for(const[k,x,z,v]of robot.S.sfx.splice(0)){const d=1-hypot(P.x-x,P.z-z)/10;if(d>0)step(k,v*d*d)}pose();desk.tick(n,cam,robot);draw();
     if(A&&snd&&A.a.currentTime>A.next){bird();A.next=A.a.currentTime+.8+Math.random()*4.5}
     // 影格過慢就降解析度；若降了沒變快，還原並停止（避免白白犧牲畫質）
     if(auto.on&&raw<250&&++warm>40){acc+=raw;if(++cnt>=60){const m=acc/cnt;acc=cnt=0;
@@ -166,6 +182,6 @@ void main(){vec3 k=texture2D(c,v).rgb;
       else if(m>37&&ratio>.62){auto.prev=m;auto.last=ratio;ratio=max(.6,ratio*.82);size();warm=0}
       else auto.prev=0}}}
   requestAnimationFrame(loop);
-  self.__w={robot,bot,nudge,setFly,get fly(){return fly},desk,P,cam,scene,gl,go,draw,upd,pose,key,U,Q,TH,pd,ground,move,hit,walkable,COL,SURF,VIEWS,auto,coM,setRatio:r=>{ratio=r;size()},get ratio(){return ratio},start(){on=true;document.body.classList.add('play')}};
+  self.__w={robot,SEAT,get sit(){return sit},get mo(){return mo},bot,nudge,setFly,get fly(){return fly},desk,P,cam,scene,gl,go,draw,upd,pose,key,U,Q,TH,pd,ground,move,hit,walkable,COL,SURF,VIEWS,auto,coM,setRatio:r=>{ratio=r;size()},get ratio(){return ratio},start(){on=true;document.body.classList.add('play')}};
 }
 boot().catch(e=>{console.error(e);prog(0,'載入時發生錯誤：'+e.message)});

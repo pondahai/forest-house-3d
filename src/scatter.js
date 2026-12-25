@@ -88,8 +88,8 @@ function plantAll(scene,M,G){
   at('pacL',-4.1,0,-1.25,.95,1);at('pacB',-4.1,0,-1.25,.95,1);at('aloP',-4.1,0,-1.25,.8);at('aloP',-1.35,F,-1.4,.9);at('aloL',-1.35,F,-1.4,.95,1);
   at('pacL',-8.75,F,-3.9,.8,2);at('pacB',-8.75,F,-3.9,.8,2);at('aloP',-8.75,F,-3.9,.75);
   // 椅子：指定座椅中心與面向（模型原點不在中心、椅背在 +z 側）
-  const chair=(cx,y,cz,face)=>{const a=face+PI,c=cos(a),s=sin(a);at('chair',cx+.109*c-.564*s,y,cz-.109*s-.564*c,1,a)};
-  at('table',-5.35,0,-1.5,1.1,0);chair(-4.62,0,-1.5,-PI/2-.12);chair(-6.1,0,-1.5,PI/2+.05);chair(-3.3,F,-1.98,.5);at('chair',-8.2,F,-2.2,1,1.4);at('chair',-8.2,F,-1.1,1,1.75);
+  const chair=(cx,y,cz,face,yaw=face+PI)=>{const a=face+PI,c=cos(a),s=sin(a);seat(cx,y,cz,.45,yaw);at('chair',cx+.109*c-.564*s,y,cz-.109*s-.564*c,1,a)};
+  at('table',-5.35,0,-1.5,1.1,0);chair(-4.62,0,-1.5,-PI/2-.12);chair(-6.1,0,-1.5,PI/2+.05);chair(-3.3,F,-1.98,.5,PI+.64);chair(-7.663,F,-1.997,1.4-PI);chair(-7.626,F,-1.093,1.75-PI);
   col(-5.72,-4.98,0,.75,-1.85,-1.15);
   for(const[k,m]of[...jobs,['pot','pot'],['aloP','aloP'],['aloL','aloL'],['pacL','pacL'],['pacB','pacB'],['table','table'],['chair','chair']])inst(scene,G[k],M[m],S[k]||[],{cast:!k.startsWith('gr'),split:(S[k]||[]).length>60?4:0});
   // ---- 苔石 ----

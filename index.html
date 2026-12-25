@@ -55,6 +55,7 @@ kbd{font:inherit;opacity:.65;margin-right:7px}
 .touch:has(#hud.open) :is(#run,.ud){display:none}.touch #views button:last-child:nth-child(odd){grid-column:1/-1}
 @media(max-height:480px){.touch #hud.open{width:min(450px,100%)}.touch #hud.open #views{grid-template-columns:repeat(3,1fr)}.touch #views button:last-child:nth-child(odd){grid-column:auto}.touch #hud.open #opt{grid-template-columns:repeat(4,1fr)}.touch #hud.open #opt button{padding:0 4px}}
 .touch #hud.open button{background:rgba(14,22,14,.82)}.touch #hud.open #views button[aria-pressed=true]{background:var(--leaf)}
+#sit{position:fixed;left:50%;bottom:calc(210px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:10px 16px;border-radius:4px;background:var(--sh);font-size:15px;opacity:0;transition:opacity .4s;pointer-events:none}.touch #sit{bottom:calc(172px + env(safe-area-inset-bottom))}.play.sit #sit{opacity:1}#hud.off~#sit{visibility:hidden}
 @media(max-width:760px){body:not(.touch) #views{flex-wrap:nowrap;overflow-x:auto;width:100%}#views button{flex:none}kbd,#help{display:none}#opt{flex-wrap:wrap}}
 </style>
 </head>
@@ -69,6 +70,7 @@ kbd{font:inherit;opacity:.65;margin-right:7px}
 <button id="start" type="button" disabled>開始漫步</button>
 </div></section>
 <div id="hud"><button id="menu" type="button" aria-expanded="false">選單</button><div id="views"></div><div id="help"><span class="w">WASD 走動　Shift 快走　F 自由模式</span><span class="a">WASD 飛行　E 上升　Q 下降　Shift 加速　F 回到步行</span>　Esc 放開滑鼠　H 隱藏介面</div><div id="opt"><button id="fly" type="button" aria-pressed="false">自由模式：關</button><button id="qual" type="button">畫質：自動</button><button id="snd" type="button" aria-pressed="true">聲音：開</button><button id="ctl" type="button">操作：電腦</button><button id="full" type="button" hidden>全螢幕</button></div></div>
+<div id="sit" role="status"></div>
 <div id="joy" aria-hidden="true"><i></i></div>
 <button id="run" type="button" aria-pressed="false">快走</button>
 <button id="up" class="ud" type="button">上升</button>
@@ -3990,6 +3992,8 @@ function TH(x,z){
 // ============ 建材容器 ============
 const conc=new GB,metal=new GB,plank=new GB,floorG=new GB,glass=new GB,inner=new GB,wood=new GB,fabric=new GB;
 const COL=[];const col=(x0,x1,y0,y1,z0,z1)=>COL.push([x0,x1,y0,y1,z0,z1]);
+// 座位：座椅中心、樓板高度、椅面高度、坐下後的視線方向；r 是觸發距離，front 表示只能從正面坐（沙發）
+const SEAT=[];const seat=(x,y,z,h,yaw,r=.6,front=false)=>SEAT.push({x,y,z,h,yaw,r,front,armed:false});
 const SURF=[];const surf=(x0,x1,z0,z1,y,k='c')=>SURF.push({x0,x1,z0,z1,y,k});
 const cbox=(...a)=>{conc.box(...a);col(...a.slice(0,6))};
 // 牆：axis='x' 沿 x 展開；holes=[a0,a1,y0,y1]
@@ -4053,7 +4057,7 @@ function buildHouse(){
     const ax=x1-x0>z1-z0;for(let i=0;i<n;i++){let a=(ax?x0:z0)+.05;const e=(ax?x1:z1)-.05,y=lerp(y0,y1-.03,i/n)+.03;while(a<e-.05){if(R()<.16){a+=rr(.08,.3);continue}const w=rr(.018,.045),h=rr(.17,.27),d=rr(.13,.19),c=[[.5,.47,.4],[.05,.06,.065],[.25,.06,.035],[.035,.09,.11],[.45,.35,.2],[.1,.14,.07]][floor(R()*6)];ax?fabric.box(a,a+w,y,y+h,z0+.02,z0+.02+d,1,c):fabric.box(x1-.02-d,x1-.02,y,y+h,a,a+w,1,c);a+=w+.002}}
     col(x0,x1,y0,y1,z0,z1)};
   sh(-.68,-.36,-3.6,-1.5,0,2.3,6);
-  fabric.box(-3.9,-2.2,.1,.4,-5.35,-4.55,1,[.17,.18,.165]);fabric.box(-3.9,-2.2,.4,.78,-5.35,-5.13,1,[.16,.17,.155]);fabric.box(-3.9,-3.7,.4,.58,-5.35,-4.55,1,[.16,.17,.155]);fabric.box(-2.4,-2.2,.4,.58,-5.35,-4.55,1,[.16,.17,.155]);col(-3.95,-2.15,0,.8,-5.4,-4.5);
+  fabric.box(-3.9,-2.2,.1,.4,-5.35,-4.55,1,[.17,.18,.165]);fabric.box(-3.9,-2.2,.4,.78,-5.35,-5.13,1,[.16,.17,.155]);fabric.box(-3.9,-3.7,.4,.58,-5.35,-4.55,1,[.16,.17,.155]);fabric.box(-2.4,-2.2,.4,.58,-5.35,-4.55,1,[.16,.17,.155]);col(-3.95,-2.15,0,.8,-5.4,-4.5);for(const x of[-3.38,-2.72])seat(x,0,-4.82,.4,PI,.75,true);
   metal.box(-5.355,-5.345,1.95,2.94,-1.505,-1.495,1);metal.tube([V(-5.35,1.75,-1.5),V(-5.35,1.92,-1.5),V(-5.35,1.97,-1.5)],[.2,.07,.02],16);
   // 二樓：床、書架、書桌
   // 床頭靠右側實牆，書架在後牆小窗下
@@ -4291,7 +4295,7 @@ function buildBasement(){
   // 沙發（面向屋前）、邊桌
   {const c=[.12,.075,.05],c2=[.135,.085,.057];fabric.box(-4.6,-2.25,BF+.08,BF+.3,-4.6,-3.68,1,c);fabric.box(-4.6,-2.25,BF+.3,BF+.86,-4.62,-4.4,1,c);
    for(const x of[-4.6,-2.43])fabric.box(x,x+.18,BF+.3,BF+.6,-4.6,-3.68,1,c);for(let i=0;i<3;i++){const a=-4.41+i*.66;fabric.box(a,a+.65,BF+.3,BF+.46,-4.38,-3.66,1,c2);fabric.box(a+.01,a+.64,BF+.46,BF+.84,-4.42,-4.24,1,c2)}
-   fabric.box(-4.36,-3.98,BF+.46,BF+.8,-4.24,-4.12,1,[.3,.2,.07]);fabric.box(-2.95,-2.62,BF+.46,BF+.78,-4.24,-4.13,1,[.06,.1,.1]);col(-4.6,-2.25,BF,BF+.86,-4.62,-3.66);
+   fabric.box(-4.36,-3.98,BF+.46,BF+.8,-4.24,-4.12,1,[.3,.2,.07]);fabric.box(-2.95,-2.62,BF+.46,BF+.78,-4.24,-4.13,1,[.06,.1,.1]);col(-4.6,-2.25,BF,BF+.86,-4.62,-3.66);for(const x of[-4.085,-3.425,-2.765])seat(x,BF,-4,.46,PI,.75,true);
    wood.box(-3.85,-3.0,BF+.3,BF+.34,-3.1,-2.6,1.5,w1);for(const x of[-3.8,-3.08])for(const z of[-3.06,-2.67])metal.box(x,x+.025,BF,BF+.3,z,z+.025,1);col(-3.85,-3.0,BF,BF+.4,-3.1,-2.6);
    inner.box(-3.5,-3.45,BF+.34,BF+.355,-2.95,-2.78,1,dk);lathe(cer,-3.2,BF+.34,-2.85,[[0,0],[.035,0],[.04,.09],[.035,.09],[.03,.01],[0,.01]],1,1,[.33,.31,.26],18)}
   // 投影機
@@ -4764,8 +4768,8 @@ function plantAll(scene,M,G){
   at('pacL',-4.1,0,-1.25,.95,1);at('pacB',-4.1,0,-1.25,.95,1);at('aloP',-4.1,0,-1.25,.8);at('aloP',-1.35,F,-1.4,.9);at('aloL',-1.35,F,-1.4,.95,1);
   at('pacL',-8.75,F,-3.9,.8,2);at('pacB',-8.75,F,-3.9,.8,2);at('aloP',-8.75,F,-3.9,.75);
   // 椅子：指定座椅中心與面向（模型原點不在中心、椅背在 +z 側）
-  const chair=(cx,y,cz,face)=>{const a=face+PI,c=cos(a),s=sin(a);at('chair',cx+.109*c-.564*s,y,cz-.109*s-.564*c,1,a)};
-  at('table',-5.35,0,-1.5,1.1,0);chair(-4.62,0,-1.5,-PI/2-.12);chair(-6.1,0,-1.5,PI/2+.05);chair(-3.3,F,-1.98,.5);at('chair',-8.2,F,-2.2,1,1.4);at('chair',-8.2,F,-1.1,1,1.75);
+  const chair=(cx,y,cz,face,yaw=face+PI)=>{const a=face+PI,c=cos(a),s=sin(a);seat(cx,y,cz,.45,yaw);at('chair',cx+.109*c-.564*s,y,cz-.109*s-.564*c,1,a)};
+  at('table',-5.35,0,-1.5,1.1,0);chair(-4.62,0,-1.5,-PI/2-.12);chair(-6.1,0,-1.5,PI/2+.05);chair(-3.3,F,-1.98,.5,PI+.64);chair(-7.663,F,-1.997,1.4-PI);chair(-7.626,F,-1.093,1.75-PI);
   col(-5.72,-4.98,0,.75,-1.85,-1.15);
   for(const[k,m]of[...jobs,['pot','pot'],['aloP','aloP'],['aloL','aloL'],['pacL','pacL'],['pacB','pacB'],['table','table'],['chair','chair']])inst(scene,G[k],M[m],S[k]||[],{cast:!k.startsWith('gr'),split:(S[k]||[]).length>60?4:0});
   // ---- 苔石 ----
@@ -5137,7 +5141,7 @@ void main(){vec3 k=texture2D(c,v).rgb;
     const q=coM.uniforms;q.c.value=rt.texture;q.a.value=aoT.texture;q.b.value=b1.texture;q.d.value=rt.depthTexture;q.ap.value.set(2/w,2/h);q.ao.value=Q.ao;pass(coM,null)}
   size();addEventListener('resize',size);
   // ---- 玩家 ----
-  const EYE=1.65,P={x:CAM.x,z:CAM.z,y:CAM.y-EYE,yaw:CAM.yaw,pitch:CAM.pitch,vx:0,vz:0,bob:0};let gk='g';
+  const EYE=1.65,P={x:CAM.x,z:CAM.z,y:CAM.y-EYE,yaw:CAM.yaw,pitch:CAM.pitch,dh:0,vx:0,vz:0,bob:0};let gk='g';
   function ground(x,z,y){let b=-99,k='';const inH=x>-W&&x<0&&z>-D&&z<-REC;if(!inH){const t=TH(x,z);if(t<=y+.7){b=t;k=''}}
     for(const s of SURF)if(x>s.x0&&x<s.x1&&z>s.z0&&z<s.z1){const h=s.f?s.f(x):s.y;if(h<=y+.5&&h>b){b=h;k=s.k}}return[b,k]}
   const PR=.24;
@@ -5160,7 +5164,22 @@ void main(){vec3 k=texture2D(c,v).rgb;
       if(hit(x,z,P.y))return;if(bot.on&&!bot.free){const d=hypot(x-bot.x,z-bot.z);if(d<BOT-1e-3&&d<hypot(P.x-bot.x,P.z-bot.z)-1e-6){bot.touch=true;return}}P.x=x;P.z=z;const[g,k]=ground(x,z,P.y);if(g>-90){P.y+=clamp(g-P.y,-.05,.05);gk=k||(pd(x,z)[3]>.5?'g':'d')}}}
   const robot=robotLive(scene,ground);
   const VIEWS=[['照片視角',CAM.x,CAM.z,CAM.y-EYE,CAM.yaw,CAM.pitch],['門前棧板',-.2,2.0,0,.28,.10],['一樓客廳',-1.75,-3.5,0,.95,-.04],['二樓陽台',-8.65,-.55,F,1.22,-.03],['屋下小徑',-11.0,1.0,-1.8,-.95,.20],['屋後山徑',1.35,-6.6,.2,2.95,.12],['二樓書桌',-2.6,-1.86,F,PI,-.56],['廚房',-.95,-7.02,0,.82,-.2],['廁所',-6.2,-7.02,0,-1.02,-.36],['視聽室',-1.75,-5.05,BF,PI-.5,-.1],['AI 主機室',-6.3,-7.0,F,-.62,-.2],['收納室',-3.9,-10.86,0,PI+.07,-.2]];
-  function go(i){const v=VIEWS[i];[P.x,P.z,P.y,P.yaw,P.pitch]=v.slice(1);P.vx=P.vy=P.vz=0;const g=ground(P.x,P.z,P.y+.3)[0];if(i&&g>-90)P.y=g;document.querySelectorAll('#views button').forEach((b,j)=>b.setAttribute('aria-pressed',i==j))}
+  // ---- 坐下：朝椅子走近就自動坐下；放開方向後再按一次任意方向就起身。離開夠遠之前，同一張椅子不會再次觸發 ----
+  let sit=null,mo=null,idle=false,from=[0,0],tip=0;
+  function glide(x,z,dh,yaw,pitch,t){let w=(yaw-P.yaw)%(2*PI);if(w>PI)w-=2*PI;if(w<-PI)w+=2*PI;mo={x0:P.x,z0:P.z,h0:P.dh,x,z,dh,w,p:pitch-P.pitch,t:0,T:reduce?1e-3:t,e:0}}
+  function gliding(dt){const m=mo;m.t+=dt;const e=ss(0,1,m.t/m.T),d=e-m.e;m.e=e;P.x=lerp(m.x0,m.x,e);P.z=lerp(m.z0,m.z,e);P.dh=lerp(m.h0,m.dh,e);P.yaw+=m.w*d;P.pitch=clamp(P.pitch+m.p*d,-1.45,1.45);if(m.t>=m.T)mo=null}
+  function sitDown(s){sit=s;idle=false;from=[P.x,P.z];P.vx=P.vz=P.bob=0;for(const o of SEAT)o.armed=false;glide(s.x,s.z,EYE-s.h-.72,s.yaw,-.04,.9);
+    $('#sit').textContent=touch?'已坐下，推搖桿就會起身':'已坐下，按任意方向鍵就會起身';document.body.classList.add('sit');clearTimeout(tip);tip=setTimeout(()=>document.body.classList.remove('sit'),4000)}
+  // 起身：從想走的方向開始找站得住的位置，找不到就回到坐下前的地方
+  function standUp(dx,dz){const s=sit,h=atan2(dz,dx);let to=from;
+    find:for(const q of[0,.35,-.35,.7,-.7,1.05,-1.05,1.4,-1.4])for(const r of[.6,.75]){const c=cos(h+q),n=sin(h+q),x=s.x+c*r,z=s.z+n*r;if(s.front&&-sin(s.yaw)*c-cos(s.yaw)*n<.3)continue;
+      let ok=walkable(x,z)&&abs(ground(x,z,P.y)[0]-P.y)<.3;for(let k=s.front?r:.1;ok&&k<=r+1e-6;k+=.1)ok=!hit(s.x+c*k,s.z+n*k,P.y);if(ok&&!hit(x,z,P.y)){to=[x,z];break find}}
+    unsit();P.dh=EYE-s.h-.72;glide(to[0],to[1],0,P.yaw,P.pitch,.5)}
+  function unsit(){sit=mo=null;P.dh=0;for(const o of SEAT)o.armed=false;clearTimeout(tip);document.body.classList.remove('sit')}
+  function findSeat(){const v=hypot(P.vx,P.vz);let b=null,bd=9;for(const s of SEAT){const x=s.x-P.x,z=s.z-P.z,d=hypot(x,z);if(abs(P.y-s.y)>.4||d>s.r+.25){s.armed=true;continue}
+      if(!s.armed||d>s.r||d>=bd||v<.3||x*P.vx+z*P.vz<.7*d*v||s.front&&sin(s.yaw)*x+cos(s.yaw)*z<.5*d)continue;b=s;bd=d}
+    if(b)sitDown(b)}
+  function go(i){unsit();const v=VIEWS[i];[P.x,P.z,P.y,P.yaw,P.pitch]=v.slice(1);P.vx=P.vy=P.vz=0;const g=ground(P.x,P.z,P.y+.3)[0];if(i&&g>-90)P.y=g;document.querySelectorAll('#views button').forEach((b,j)=>b.setAttribute('aria-pressed',i==j))}
   // ---- 自由模式：可飛行、穿牆，只擋地面與場景邊緣 ----
   let fly=false;const FR=48,FH=45,under=(x,z)=>x>-W&&x<0&&z>-D&&z<-REC?BF:TH(x,z);
   function soar(dx,dy,dz){let x=P.x+dx,z=P.z+dz;const q=hypot(x+3,z+3);if(q>FR){x=-3+(x+3)*FR/q;z=-3+(z+3)*FR/q}
@@ -5169,7 +5188,7 @@ void main(){vec3 k=texture2D(c,v).rgb;
   // 回到步行：腳下能站就落在腳下，否則落到最近的步道
   function land(){const at=(x,z,y)=>{let g=ground(x,z,y)[0];if(g<-90)return 0;g=ground(x,z,g)[0];const o=P.y;P.y=g;[x,z]=resolve(x,z);if(!hit(x,z,g)&&walkable(x,z)&&abs(ground(x,z,g)[0]-g)<.3){P.x=x;P.z=z;return 1}P.y=o;return 0};
     if(at(P.x,P.z,P.y)||at(P.x,P.z,P.y+EYE))return;const p=pd(P.x,P.z),y=TH(p[4],p[5]);if(!at(p[4],p[5],y))go(0)}
-  function setFly(v){if(v==fly)return;fly=v;P.vx=P.vy=P.vz=P.bob=0;for(const k of['u','d'])key[k]=0;if(!v)land();for(const m of backHill)m.visible=v;document.body.classList.toggle('fly',v);const b=$('#fly');b.setAttribute('aria-pressed',v);b.textContent='自由模式：'+(v?'開':'關');$('#run').textContent=v?'加速':'快走'}
+  function setFly(v){if(v==fly)return;fly=v;P.y-=P.dh;unsit();P.vx=P.vy=P.vz=P.bob=0;for(const k of['u','d'])key[k]=0;if(!v)land();for(const m of backHill)m.visible=v;document.body.classList.toggle('fly',v);const b=$('#fly');b.setAttribute('aria-pressed',v);b.textContent='自由模式：'+(v?'開':'關');$('#run').textContent=v?'加速':'快走'}
   // ---- 輸入 ----
   const key={},K={KeyW:'f',ArrowUp:'f',KeyS:'b',ArrowDown:'b',KeyA:'l',ArrowLeft:'l',KeyD:'r',ArrowRight:'r',ShiftLeft:'s',ShiftRight:'s',KeyE:'u',Space:'u',KeyQ:'d',KeyC:'d'};let on=false,joy=[0,0];
   addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(K[e.code]){if(!on||!fly&&/[ud]/.test(K[e.code]))return;key[K[e.code]]=1;e.preventDefault()}else if(/^Digit\d$/.test(e.code)&&on)go((+e.code[5]+9)%10);else if(e.code=='Minus'&&on)go(10);else if(e.code=='Equal'&&on)go(11);else if(e.code=='KeyF'&&on){if(!e.repeat)setFly(!fly)}else if(e.code=='KeyM')$('#snd').click();else if(e.code=='KeyH')$('#hud').classList.toggle('off')});
@@ -5204,12 +5223,13 @@ void main(){vec3 k=texture2D(c,v).rgb;
     if(fly){const f=on?(key.f?1:0)-(key.b?1:0)-joy[1]:0,r=on?(key.r?1:0)-(key.l?1:0)+joy[0]:0,h=on?(key.u?1:0)-(key.d?1:0):0,sn=sin(P.yaw),cs=cos(P.yaw),cp=cos(P.pitch),sp=key.s||run?14:5,k=1-exp(-dt*5);
       const x=-sn*cp*f+cs*r,y=sin(P.pitch)*f+h,z=-cs*cp*f-sn*r,l=max(1,hypot(x,y,z));P.vx+=(x/l*sp-P.vx)*k;P.vy+=(y/l*sp-P.vy)*k;P.vz+=(z/l*sp-P.vz)*k;soar(P.vx*dt,P.vy*dt,P.vz*dt);return}
     const f=(key.f?1:0)-(key.b?1:0)-joy[1],r=(key.r?1:0)-(key.l?1:0)+joy[0],l=max(1,hypot(f,r)),sp=key.s||run?3.4:1.75,sn=sin(P.yaw),cs=cos(P.yaw);
+    if(!f&&!r)idle=true;if(mo){gliding(dt);return}if(sit){if(on&&idle&&(f||r))standUp(-sn*f+cs*r,-cs*f-sn*r);return}
     const tx=on?(-sn*f+cs*r)/l*sp:0,tz=on?(-cs*f-sn*r)/l*sp:0,k=1-exp(-dt*9);P.vx+=(tx-P.vx)*k;P.vz+=(tz-P.vz)*k;
     const ox=P.x,oz=P.z;if(hypot(P.vx,P.vz)>.01)move(P.vx*dt,P.vz*dt);const mv=hypot(P.x-ox,P.z-oz),ob=P.bob;P.bob+=mv*4.3;if(floor(P.bob/PI)!=floor(ob/PI))step(gk,key.s||run?1.2:.8);
-    const[g]=ground(P.x,P.z,P.y);if(g>-90)P.y+=clamp(g-P.y,-dt*4,dt*4)}
-  function pose(){const v=min(1,hypot(P.vx,P.vz)/1.7),b=reduce||fly?0:v;P.ey=fly||P.ey===undefined||abs(P.ey-P.y)>.6?P.y:lerp(P.ey,P.y,.28);cam.position.set(P.x+cos(P.yaw)*cos(P.bob*.5)*.010*b,P.ey+EYE+sin(P.bob)*.018*b,P.z-sin(P.yaw)*cos(P.bob*.5)*.010*b);cam.rotation.set(P.pitch,P.yaw,0);
+    const[g]=ground(P.x,P.z,P.y);if(g>-90)P.y+=clamp(g-P.y,-dt*4,dt*4);if(on)findSeat()}
+  function pose(){const v=min(1,hypot(P.vx,P.vz)/1.7),b=reduce||fly?0:v;P.ey=fly||P.ey===undefined||abs(P.ey-P.y)>.6?P.y:lerp(P.ey,P.y,.28);cam.position.set(P.x+cos(P.yaw)*cos(P.bob*.5)*.010*b,P.ey+EYE-P.dh+sin(P.bob)*.018*b,P.z-sin(P.yaw)*cos(P.bob*.5)*.010*b);cam.rotation.set(P.pitch,P.yaw,0);
     const x=cam.position;U.uIn.value=x.x>-W+.1&&x.x<-.1&&(x.z>-D&&x.z<-REC-.15||x.y<2.7&&x.z>-9.1&&x.z<=-D||x.y>F&&x.y<5.6&&x.x<-4.6&&x.z>-9.1&&x.z<=-D)?1:0;coM.uniforms.ex.value+=((U.uIn.value?1.55:.93)-coM.uniforms.ex.value)*.05}
-  function loop(n){requestAnimationFrame(loop);const raw=n-last;last=n;const dt=min(.05,raw/1000);if(document.hidden||auto.pause)return;if(!reduce)U.uT.value+=dt;upd(dt);robot.tick(dt,{x:P.x,y:P.y,z:P.z,fly});nudge(dt);for(const[k,x,z,v]of robot.S.sfx.splice(0)){const d=1-hypot(P.x-x,P.z-z)/10;if(d>0)step(k,v*d*d)}pose();desk.tick(n,cam,robot);draw();
+  function loop(n){requestAnimationFrame(loop);const raw=n-last;last=n;const dt=min(.05,raw/1000);if(document.hidden||auto.pause)return;if(!reduce)U.uT.value+=dt;upd(dt);robot.tick(dt,{x:P.x,y:P.y,z:P.z,fly});if(!sit&&!mo)nudge(dt);for(const[k,x,z,v]of robot.S.sfx.splice(0)){const d=1-hypot(P.x-x,P.z-z)/10;if(d>0)step(k,v*d*d)}pose();desk.tick(n,cam,robot);draw();
     if(A&&snd&&A.a.currentTime>A.next){bird();A.next=A.a.currentTime+.8+Math.random()*4.5}
     // 影格過慢就降解析度；若降了沒變快，還原並停止（避免白白犧牲畫質）
     if(auto.on&&raw<250&&++warm>40){acc+=raw;if(++cnt>=60){const m=acc/cnt;acc=cnt=0;
@@ -5217,7 +5237,7 @@ void main(){vec3 k=texture2D(c,v).rgb;
       else if(m>37&&ratio>.62){auto.prev=m;auto.last=ratio;ratio=max(.6,ratio*.82);size();warm=0}
       else auto.prev=0}}}
   requestAnimationFrame(loop);
-  self.__w={robot,bot,nudge,setFly,get fly(){return fly},desk,P,cam,scene,gl,go,draw,upd,pose,key,U,Q,TH,pd,ground,move,hit,walkable,COL,SURF,VIEWS,auto,coM,setRatio:r=>{ratio=r;size()},get ratio(){return ratio},start(){on=true;document.body.classList.add('play')}};
+  self.__w={robot,SEAT,get sit(){return sit},get mo(){return mo},bot,nudge,setFly,get fly(){return fly},desk,P,cam,scene,gl,go,draw,upd,pose,key,U,Q,TH,pd,ground,move,hit,walkable,COL,SURF,VIEWS,auto,coM,setRatio:r=>{ratio=r;size()},get ratio(){return ratio},start(){on=true;document.body.classList.add('play')}};
 }
 boot().catch(e=>{console.error(e);prog(0,'載入時發生錯誤：'+e.message)});
 

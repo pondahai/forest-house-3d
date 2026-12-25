@@ -82,6 +82,8 @@ function TH(x,z){
 // ============ 建材容器 ============
 const conc=new GB,metal=new GB,plank=new GB,floorG=new GB,glass=new GB,inner=new GB,wood=new GB,fabric=new GB;
 const COL=[];const col=(x0,x1,y0,y1,z0,z1)=>COL.push([x0,x1,y0,y1,z0,z1]);
+// 座位：座椅中心、樓板高度、椅面高度、坐下後的視線方向；r 是觸發距離，front 表示只能從正面坐（沙發）
+const SEAT=[];const seat=(x,y,z,h,yaw,r=.6,front=false)=>SEAT.push({x,y,z,h,yaw,r,front,armed:false});
 const SURF=[];const surf=(x0,x1,z0,z1,y,k='c')=>SURF.push({x0,x1,z0,z1,y,k});
 const cbox=(...a)=>{conc.box(...a);col(...a.slice(0,6))};
 // 牆：axis='x' 沿 x 展開；holes=[a0,a1,y0,y1]
@@ -145,7 +147,7 @@ function buildHouse(){
     const ax=x1-x0>z1-z0;for(let i=0;i<n;i++){let a=(ax?x0:z0)+.05;const e=(ax?x1:z1)-.05,y=lerp(y0,y1-.03,i/n)+.03;while(a<e-.05){if(R()<.16){a+=rr(.08,.3);continue}const w=rr(.018,.045),h=rr(.17,.27),d=rr(.13,.19),c=[[.5,.47,.4],[.05,.06,.065],[.25,.06,.035],[.035,.09,.11],[.45,.35,.2],[.1,.14,.07]][floor(R()*6)];ax?fabric.box(a,a+w,y,y+h,z0+.02,z0+.02+d,1,c):fabric.box(x1-.02-d,x1-.02,y,y+h,a,a+w,1,c);a+=w+.002}}
     col(x0,x1,y0,y1,z0,z1)};
   sh(-.68,-.36,-3.6,-1.5,0,2.3,6);
-  fabric.box(-3.9,-2.2,.1,.4,-5.35,-4.55,1,[.17,.18,.165]);fabric.box(-3.9,-2.2,.4,.78,-5.35,-5.13,1,[.16,.17,.155]);fabric.box(-3.9,-3.7,.4,.58,-5.35,-4.55,1,[.16,.17,.155]);fabric.box(-2.4,-2.2,.4,.58,-5.35,-4.55,1,[.16,.17,.155]);col(-3.95,-2.15,0,.8,-5.4,-4.5);
+  fabric.box(-3.9,-2.2,.1,.4,-5.35,-4.55,1,[.17,.18,.165]);fabric.box(-3.9,-2.2,.4,.78,-5.35,-5.13,1,[.16,.17,.155]);fabric.box(-3.9,-3.7,.4,.58,-5.35,-4.55,1,[.16,.17,.155]);fabric.box(-2.4,-2.2,.4,.58,-5.35,-4.55,1,[.16,.17,.155]);col(-3.95,-2.15,0,.8,-5.4,-4.5);for(const x of[-3.38,-2.72])seat(x,0,-4.82,.4,PI,.75,true);
   metal.box(-5.355,-5.345,1.95,2.94,-1.505,-1.495,1);metal.tube([V(-5.35,1.75,-1.5),V(-5.35,1.92,-1.5),V(-5.35,1.97,-1.5)],[.2,.07,.02],16);
   // 二樓：床、書架、書桌
   // 床頭靠右側實牆，書架在後牆小窗下

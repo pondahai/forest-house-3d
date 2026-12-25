@@ -55,6 +55,7 @@ kbd{font:inherit;opacity:.65;margin-right:7px}
 .touch:has(#hud.open) :is(#run,.ud){display:none}.touch #views button:last-child:nth-child(odd){grid-column:1/-1}
 @media(max-height:480px){.touch #hud.open{width:min(450px,100%)}.touch #hud.open #views{grid-template-columns:repeat(3,1fr)}.touch #views button:last-child:nth-child(odd){grid-column:auto}.touch #hud.open #opt{grid-template-columns:repeat(4,1fr)}.touch #hud.open #opt button{padding:0 4px}}
 .touch #hud.open button{background:rgba(14,22,14,.82)}.touch #hud.open #views button[aria-pressed=true]{background:var(--leaf)}
+#sit{position:fixed;left:50%;bottom:calc(210px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:10px 16px;border-radius:4px;background:var(--sh);font-size:15px;opacity:0;transition:opacity .4s;pointer-events:none}.touch #sit{bottom:calc(172px + env(safe-area-inset-bottom))}.play.sit #sit{opacity:1}#hud.off~#sit{visibility:hidden}
 @media(max-width:760px){body:not(.touch) #views{flex-wrap:nowrap;overflow-x:auto;width:100%}#views button{flex:none}kbd,#help{display:none}#opt{flex-wrap:wrap}}
 </style>
 </head>
@@ -69,6 +70,7 @@ kbd{font:inherit;opacity:.65;margin-right:7px}
 <button id="start" type="button" disabled>開始漫步</button>
 </div></section>
 <div id="hud"><button id="menu" type="button" aria-expanded="false">選單</button><div id="views"></div><div id="help"><span class="w">WASD 走動　Shift 快走　F 自由模式</span><span class="a">WASD 飛行　E 上升　Q 下降　Shift 加速　F 回到步行</span>　Esc 放開滑鼠　H 隱藏介面</div><div id="opt"><button id="fly" type="button" aria-pressed="false">自由模式：關</button><button id="qual" type="button">畫質：自動</button><button id="snd" type="button" aria-pressed="true">聲音：開</button><button id="ctl" type="button">操作：電腦</button><button id="full" type="button" hidden>全螢幕</button></div></div>
+<div id="sit" role="status"></div>
 <div id="joy" aria-hidden="true"><i></i></div>
 <button id="run" type="button" aria-pressed="false">快走</button>
 <button id="up" class="ud" type="button">上升</button>
