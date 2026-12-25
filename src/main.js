@@ -149,7 +149,7 @@ void main(){vec3 k=texture2D(c,v).rgb;
     const[g]=ground(P.x,P.z,P.y);if(g>-90)P.y+=clamp(g-P.y,-dt*4,dt*4)}
   function pose(){const v=min(1,hypot(P.vx,P.vz)/1.7),b=reduce||fly?0:v;P.ey=fly||P.ey===undefined||abs(P.ey-P.y)>.6?P.y:lerp(P.ey,P.y,.28);cam.position.set(P.x+cos(P.yaw)*cos(P.bob*.5)*.010*b,P.ey+EYE+sin(P.bob)*.018*b,P.z-sin(P.yaw)*cos(P.bob*.5)*.010*b);cam.rotation.set(P.pitch,P.yaw,0);
     const x=cam.position;U.uIn.value=x.x>-W+.1&&x.x<-.1&&(x.z>-D&&x.z<-REC-.15||x.y<2.7&&x.z>-9.1&&x.z<=-D||x.y>F&&x.y<5.6&&x.x<-4.6&&x.z>-9.1&&x.z<=-D)?1:0;coM.uniforms.ex.value+=((U.uIn.value?1.55:.93)-coM.uniforms.ex.value)*.05}
-  function loop(n){requestAnimationFrame(loop);const raw=n-last;last=n;const dt=min(.05,raw/1000);if(document.hidden||auto.pause)return;if(!reduce)U.uT.value+=dt;upd(dt);robot.tick(dt,{x:P.x,y:P.y,z:P.z,fly});for(const[k,x,z,v]of robot.S.sfx.splice(0)){const d=1-hypot(P.x-x,P.z-z)/10;if(d>0)step(k,v*d*d)}pose();desk.tick(n,cam);draw();
+  function loop(n){requestAnimationFrame(loop);const raw=n-last;last=n;const dt=min(.05,raw/1000);if(document.hidden||auto.pause)return;if(!reduce)U.uT.value+=dt;upd(dt);robot.tick(dt,{x:P.x,y:P.y,z:P.z,fly});for(const[k,x,z,v]of robot.S.sfx.splice(0)){const d=1-hypot(P.x-x,P.z-z)/10;if(d>0)step(k,v*d*d)}pose();desk.tick(n,cam,robot);draw();
     if(A&&snd&&A.a.currentTime>A.next){bird();A.next=A.a.currentTime+.8+Math.random()*4.5}
     // 影格過慢就降解析度；若降了沒變快，還原並停止（避免白白犧牲畫質）
     if(auto.on&&raw<250&&++warm>40){acc+=raw;if(++cnt>=60){const m=acc/cnt;acc=cnt=0;

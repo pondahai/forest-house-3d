@@ -26,6 +26,10 @@ const TALK=[
  {t:'樹蕨葉尖焦枯',u:'陽台的樹蕨葉尖有點焦，幫我看看。',a:'我先看這兩天的環境紀錄。',s:[['讀取陽台溫濕度','午後濕度 58%'],['比對樹蕨照護資料','建議 70% 以上'],['調整噴霧排程','11:00、15:00']],b:'午後風大又乾，葉尖失水了。我每天加了兩次噴霧，一週後再拍照比對。'},
  {t:'朋友傍晚來訪',u:'傍晚有朋友來，山路好走嗎？',a:'我查一下天氣，也檢查步道燈。',s:[['查詢山區天氣','17:00 後起霧'],['檢查步道燈','8 盞正常，1 盞不亮'],['設定步道燈','提早到 16:30']],b:'五點後會起霧，建議四點半前上山。步道燈會提早亮，第 6 盞記得換燈泡。'},
  {t:'今天的鳥叫聲',u:'把今天的鳥叫聲整理成清單。',a:'好，我從清晨的錄音開始聽。',s:[['讀取屋外錄音','6 小時'],['辨識鳥種','找到 7 種'],['寫入觀察筆記','已存檔']],b:'今天錄到七種，最常出現的是五色鳥，清晨五點半最熱鬧。清單放進觀察筆記了。'}];
+// 管家機器人的狀態：[面板顯示, 推播全文, 紀錄短句]；後兩項留空就不推播
+const RBMSG={charge:['充電中','三圈都做完了，回來充電。','回來充電'],patrol:['巡邏中','充飽電了，開始第一圈巡邏。','開始巡邏'],fly:['看蝴蝶','門口飛來一隻蝴蝶，我停下來看看。','看見蝴蝶'],patrol2:['巡邏中'],
+  takeBroom:['拿掃把','第一圈巡完，屋外一切正常。','巡邏完成'],goSweep:['前往門口'],sweep:['掃落葉','開始掃門口的落葉。','開始掃地'],swept:['收掃把','','掃完落葉'],hangBroom:['掛回掃把'],toCan:['去拿花灑'],takeCan:['拿花灑'],goPour:['前往澆花','拿好花灑，準備去門口澆花。','拿好花灑'],
+  pourA:['澆花','正在澆門口的三盆植物。','開始澆花'],pourB:['澆花'],poured:['收花灑','三盆植物都澆好了。','澆花完成'],putCan:['放回花灑'],goHome:['返回充電'],stop:['停下等候','前面有人，我先停下來等。','停下等人']};
 function deskLive(scene,M){
   const W2=1024,H2=576,cv=document.createElement('canvas');cv.width=W2;cv.height=H2;const g=cv.getContext('2d'),fnt=(s,w=400)=>g.font=`${w} ${s}px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif`;
   const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8;
@@ -34,12 +38,27 @@ function deskLive(scene,M){
   const rr2=(x,y,w,h,r,c)=>{g.fillStyle=c;g.beginPath();g.roundRect?g.roundRect(x,y,w,h,r):g.rect(x,y,w,h);g.fill()},tx=(s,x,y,c)=>{g.fillStyle=c;g.fillText(s,x,y)};
   const wrap=(s,w)=>{const o=[];let l='';for(const c of s){if(g.measureText(l+c).width>w&&!'，。、？'.includes(c)){o.push(l);l=''}l+=c}o.push(l);return o};
   const part=(s,a,b,t)=>[...s].slice(0,floor(clamp((t-a)/(b-a))*s.length+1e-6)).join('');
-  let busy=0;
+  let busy=0,ro=null,st=null,key='',held=0,lt=0,toast=null;const log=[];
+  // 每一幀都記錄事件，人不在二樓時也不會漏掉
+  function watch(){st=ro.status();const now=ro.S.t,dt=now-lt;lt=now;held=st.stop?held+dt:0;
+    const push=k=>{const m=RBMSG[k],s=k=='swept'?`門口掃好了，掃走 ${st.left} 片落葉。`:m[1];if(!s)return;log.unshift({t:now,s:m[2]});log.length=min(log.length,3);toast={s,t:now,at:null}};
+    if(st.stop){if(held>1&&held-dt<=1)push('stop')}else if(st.k!=key){if(key)push(st.k);key=st.k}}
+  // 左欄：狀態、圈數、電量、最近三則紀錄
+  function side(){if(!st)return;const now=ro.S.t,on=held>1,c=on?'#e8c069':'#c6e27c';g.fillStyle='#2b3f34';g.fillRect(16,264,174,2);
+    fnt(16);tx('管家機器人',24,288,'#8fa08e');g.globalAlpha=.55+.45*sin(now*3);rr2(172,283,10,10,5,c);g.globalAlpha=1;
+    fnt(24,700);tx(RBMSG[on?'stop':st.k][0],24,320,'#f1f6ea');fnt(17);tx(st.k=='charge'?'充飽後開始第 1 圈':`第 ${st.lap} 圈，共 3 圈`,24,350,'#a5b3a2');
+    const b=Math.round(st.bat);rr2(24,370,112,10,5,'#2b3f34');rr2(24,370,1.12*b,10,5,st.k=='charge'?'#e8c069':'#c6e27c');g.textAlign='right';fnt(16);tx(b+'%',184,375,'#c0d0bc');g.textAlign='left';
+    log.forEach((l,i)=>{const y=410+i*31,a=floor((now-l.t)/60);fnt(17);tx(l.s,24,y,i?'#a5b3a2':'#e9f0e2');g.textAlign='right';fnt(15);tx(a?a+' 分前':'剛剛',188,y,'#8fa08e');g.textAlign='left'})}
+  // 右上角推播：滑入，停留約七秒後收回
+  function pop(){if(!toast)return;const now=ro.S.t;toast.at??=now;const a=now-toast.at,LIFE=7;if(a>LIFE){toast=null;return}
+    const e=ss(0,.35,a)*(1-ss(LIFE-.35,LIFE,a)),w=500,x=W2-(w+18)*e,y=16;g.save();g.shadowColor='rgba(0,0,0,.5)';g.shadowBlur=22;g.shadowOffsetY=6;rr2(x,y,w,88,12,'#eef3e6');g.restore();
+    rr2(x+16,y+20,48,48,11,'#16200f');rr2(x+26,y+34,28,20,8,'#eef3e6');rr2(x+30,y+38,20,12,5,'#16200f');rr2(x+33,y+43,14,2.5,1,'#c6e27c');
+    fnt(17,600);tx('管家機器人',x+80,y+27,'#34432f');fnt(16);g.textAlign='right';const m=floor((now-toast.t)/60);tx(m?m+' 分前':'剛剛',x+w-18,y+27,'#34432f');g.textAlign='left';fnt(23,600);tx(toast.s,x+80,y+59,'#16200f')}
   function paint(time){let t=time%total,n=0;while(t>=TALK[n].k.end){t-=TALK[n].k.end;n++}const d=TALK[n],k=d.k,spin=time*5;busy=t>k.send&&t<k.b1?1:0;g.textBaseline='middle';
     g.fillStyle='#1b2b22';g.fillRect(0,0,W2,H2);g.fillStyle='#121e18';g.fillRect(0,0,206,H2);
     fnt(23,700);tx('山屋助理',24,36,'#e9f0e2');fnt(16);tx('對話',24,84,'#8fa08e');
     TALK.forEach((q,i)=>{if(i==n)rr2(10,104+i*50,186,42,6,'#24352b');fnt(19,i==n?600:400);tx(q.t,24,126+i*50,i==n?'#f1f6ea':'#a5b3a2')});
-    rr2(24,H2-41,10,10,5,busy?'#c6e27c':'#6f8570');fnt(17);tx(busy?'執行中':'待命',44,H2-35,'#a5b3a2');
+    rr2(24,H2-41,10,10,5,busy?'#c6e27c':'#6f8570');fnt(17);tx(busy?'執行中':'待命',44,H2-35,'#a5b3a2');side();
     const X=232,R2=W2-26,ww=R2-X;let y=26;
     if(t>k.send){fnt(27);const w=g.measureText(d.u).width+36;rr2(R2-w,y,w,54,10,'#c6e27c');tx(d.u,R2-w+18,y+28,'#16200f');y+=78;
       if(t<k.a0){for(let i=0;i<3;i++){g.globalAlpha=.3+.7*max(0,sin(spin*1.2-i*.8));rr2(X+i*20,y+8,11,11,6,'#c9d6c4')}g.globalAlpha=1}
@@ -50,7 +69,7 @@ function deskLive(scene,M){
       if(t>=k.b0){fnt(27);const full=wrap(d.b,ww);let left=floor(clamp((t-k.b0)/(k.b1-k.b0))*d.b.length+1e-6);for(const l of full){const s=l.slice(0,left);tx(s,X,y+14,'#f3f8ee');if(left<l.length&&left>=0){rr2(X+g.measureText(s).width+4,y+3,3,23,0,'#c6e27c');break}left-=l.length;y+=42}}}
     rr2(X,H2-74,ww,50,10,'#2b3f34');fnt(24);const q=t<k.send?part(d.u,k.u0,k.u1,t):'';if(q)tx(q,X+18,H2-48,'#f1f6ea');else tx('輸入訊息',X+18,H2-48,'#8fa08e');
     if(t<k.send&&floor(time*2)%2==0)rr2(X+18+(q?g.measureText(q).width+3:-6),H2-60,2,24,0,'#c6e27c');
-    tex.needsUpdate=true}
+    pop();tex.needsUpdate=true}
   // 螢幕本體略向後仰
   const G=new T.Group;G.position.set(DK.x,DK.y+.4,DK.z);G.rotation.set(-.15,PI,0);const bez=new T.Mesh(new GB().box(-.413,.413,-.238,.238,-.024,0,1).geo(),M.metal);bez.castShadow=true;bez.receiveShadow=true;
   const scr=new T.Mesh(new T.PlaneGeometry(.804,.452),new T.MeshBasicMaterial({map:tex,color:new T.Color(1.55,1.55,1.55)}));scr.position.z=.0015;G.add(bez,scr);scene.add(G);
@@ -61,4 +80,4 @@ function deskLive(scene,M){
   const gc=document.createElement('canvas');gc.width=gc.height=64;{const q=gc.getContext('2d'),r=q.createRadialGradient(32,64,2,32,64,62);r.addColorStop(0,'#7fa58c');r.addColorStop(1,'#000');q.fillStyle=r;q.fillRect(0,0,64,64)}
   const gl2=new T.Mesh(new T.PlaneGeometry(1.0,.42),new T.MeshBasicMaterial({map:new T.CanvasTexture(gc),blending:T.AdditiveBlending,transparent:true,depthWrite:false,opacity:.16,fog:false}));gl2.rotation.set(-PI/2,0,PI);gl2.rotation.set(-PI/2,0,0);gl2.scale.y=-1;gl2.material.side=T.DoubleSide;gl2.position.set(DK.x,DK.y+.0055,-1.27);gl2.renderOrder=940;scene.add(gl2);
   let next=0;paint(reduce?TALK[0].k.b1+1:0);
-  return{paint,total,TALK,tex,tick(n,cam){if(reduce||n<next)return;const p=cam.position,d=hypot(p.x-DK.x,p.z-DK.z);if(p.y<F+.5||p.z>-.8||d>7)return;next=n+66;paint(n/1000);const e=busy?.75+.35*sin(n*.005):.6;rg.color.setRGB(.5*e,1.1*e,.8*e)}}}
+  return{paint,total,TALK,tex,log,get key(){return key},tick(n,cam,robot){if(reduce){if(!ro){ro=robot;st=ro.status();paint(TALK[0].k.b1+1)}return}ro=robot;watch();if(n<next)return;const p=cam.position,d=hypot(p.x-DK.x,p.z-DK.z);if(p.y<F+.5||p.z>-.8||d>7)return;next=n+66;paint(n/1000);const e=busy?.75+.35*sin(n*.005):.6;rg.color.setRGB(.5*e,1.1*e,.8*e)}}}

@@ -248,5 +248,9 @@ function robotLive(scene,ground){
     const ch=a?.n=='charge',g=ch?.55+.45*sin(S.t*2.2):1;lit.color.setRGB((ch?1.9:1.15)*g,(ch?1.35:1.9)*g,(ch?.45:1.35)*g);dockL.color.setRGB(...(ch?[1.9*g,1.2*g,.35*g]:[.5,1.3,.7]));
     // 聲音事件交給主程式播放
     const hx=X(S.s),hz=Z(S.s);if(floor((S.s-O)/HS)!=floor((s0-O)/HS)&&S.v>.1)S.sfx.push(['r',hx,hz,.5]);const sg=Math.sign(cos(S.t*2*PI/1.7));if(S.sweep>.8&&sg!=S.sg)S.sfx.push(['s',hx,hz,1]);S.sg=sg;if(wet&&(S.wt=(S.wt||0)-dt)<0){S.wt=.1;S.sfx.push(['h',hx,hz,1])}}
+  // 目前狀態：給二樓電腦的狀態面板讀取。k 是動作代號，lap 是第幾圈，bat 是模擬電量
+  const status=()=>{const a=S.act?.n,k=S.k,p=(((S.s-ST[0].s)/LEN)%1+1)%1,low=62,sw=k==3&&!a;if(S.sweep>.5)S.swept=1;else if(k!=3)S.swept=0;
+    return{k:a||(sw?(S.sweep>.5||flagAt(S.s)?'sweep':!S.swept?'goSweep':Z(S.s)<2.4&&Z(S.s)>.2&&X(S.s)<.2?'sweep':'swept'):['goHome','patrol','patrol2','','toCan','goPour','pourA','poured'][k]),
+      lap:k<2||k==2&&!a?(k==0&&!a?3:1):k==2||k==3?2:3,stop:S.stop,bat:a=='charge'?lerp(low,100,clamp(S.at/S.act.T)):100-(100-low)*p,left:LV.filter(l=>l.st==2&&l.sw&&l.p.z>2.4).length}};
   S.tilt=0;S.s=ST[0].s;S.act=ST[0];S.at=ST[0].T-4;leaves(0);water(0);pose(null); // 一開始在屋後收納室充電，開場的照片視角維持原構圖
-  return{S,ST,LEN,RB,LV,all,hip,torso,head,legs,arms,broom,can,bfly,xz,yawAt,lev,pose,tick,flagAt}}
+  return{S,ST,LEN,RB,LV,all,hip,torso,head,legs,arms,broom,can,bfly,xz,yawAt,lev,pose,tick,flagAt,status}}
