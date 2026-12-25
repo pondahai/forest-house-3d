@@ -1,5 +1,5 @@
 // ============ 熱水器夾道的收納室：竹編門、竹管屋頂、水桶、落葉耙、竹枝掃把、畚斗 ============
-const bam=new GB;
+const bam=new GB,broomG=new GB; // 掃把獨立一份，讓機器人拿得起來
 function buildStorage(){
   seed(433);
   const X0=-4.6,X1=-3.4,ZF=-9.17,ZB=-D,DH=2.0,tan=(k=1)=>{k*=rr(.82,1.15);return[.33*k,.225*k,.10*k]},tie=[.045,.026,.012];
@@ -39,11 +39,11 @@ function buildStorage(){
   const wx=X0+.022;pole(bam,V(wx,1.3,-9.02),V(wx,1.3,-7.35),.018);
   const peg=(y,z)=>pole(bam,V(X0,y,z),V(X0+.1,y+.02,z),.009);
   // 竹枝掃把（把手朝上掛著）
-  {const z=-8.76,x=X0+.075;pole(bam,V(x,.62,z),V(x-.01,1.8,z),.015,[.34,.27,.11]);
-   for(let i=0;i<150;i++){const a=rn(),b=rn(),l=rr(.62,.8)*(1-.12*a*a),c=rr(.55,1.25),y=rr(.8,.9),e=rn()*.03;bam.tube([V(x+b*.018,y,z+a*.022),V(x+b*.026,y-l*.3,z+a*.045),V(x+b*.04+.006,y-l*.7,z+a*.13+e*.4),V(x+b*.05+.012,y-l,z+a*.205+e)],[.0032,.003,.002,.0008],4,1,()=>[.20*c,.125*c,.05*c]);
-     if(i%2){const p=V(x+b*.04+.006,y-l*.62,z+a*.115);bam.tube([p,V(p.x+rn()*.012,p.y-l*.24,p.z+rn()*.045)],[.0015,.0006],3,1,()=>[.22*c,.14*c,.055*c])}}
-   for(const[y,r]of[[.85,.026],[.77,.031],[.69,.037]])lash(bam,V(x,y,z),'y',r,4);
-   bam.tube([V(x-.01,1.75,z-.012),V(X0+.06,1.84,z),V(x-.01,1.75,z+.012)],[.003,.003,.003],5,1,()=>tie);peg(1.82,z)}
+  {const z=-8.76,x=X0+.075;pole(broomG,V(x,.62,z),V(x-.01,1.8,z),.015,[.34,.27,.11]);
+   for(let i=0;i<150;i++){const a=rn(),b=rn(),l=rr(.62,.8)*(1-.12*a*a),c=rr(.55,1.25),y=rr(.8,.9),e=rn()*.03;broomG.tube([V(x+b*.018,y,z+a*.022),V(x+b*.026,y-l*.3,z+a*.045),V(x+b*.04+.006,y-l*.7,z+a*.13+e*.4),V(x+b*.05+.012,y-l,z+a*.205+e)],[.0032,.003,.002,.0008],4,1,()=>[.20*c,.125*c,.05*c]);
+     if(i%2){const p=V(x+b*.04+.006,y-l*.62,z+a*.115);broomG.tube([p,V(p.x+rn()*.012,p.y-l*.24,p.z+rn()*.045)],[.0015,.0006],3,1,()=>[.22*c,.14*c,.055*c])}}
+   for(const[y,r]of[[.85,.026],[.77,.031],[.69,.037]])lash(broomG,V(x,y,z),'y',r,4);
+   broomG.tube([V(x-.01,1.75,z-.012),V(X0+.06,1.84,z),V(x-.01,1.75,z+.012)],[.003,.003,.003],5,1,()=>tie);peg(1.82,z);for(let i=0;i<broomG.p.length;i+=3){broomG.p[i]-=x;broomG.p[i+1]-=.08;broomG.p[i+2]-=z}}
   // 落葉耙（耙頭朝上靠牆）
   {const z=-8.14,x=X0+.065,y0=1.2;pole(bam,V(x+.05,.0,z),V(x,y0+.1,z),.015,[.38,.27,.11]);
    for(let i=0;i<17;i++){const t=(i-8)/8,a=t*.52,k=rr(.85,1.12),P=(d,o=0)=>V(x+.012+o,y0+d*cos(a),z+d*sin(a)+t*.012);bam.tube([P(0),P(.2),P(.42),P(.5,.006),P(.535,.03),P(.53,.062)],[.0045,.0045,.0045,.004,.0035,.0025],5,1,()=>[.42*k,.30*k,.125*k])}
@@ -61,5 +61,9 @@ function buildStorage(){
   const pail=(g,x,z,r,h,c,a)=>{lathe(g,x,0,z,[[0,.012],[r*.72,.012],[r*.74,0],[r*.76,.012],[r*.84,h*.4],[r*.855,h*.42],[r*.86,h*.45],[r*.98,h*.96],[r*1.03,h*.975],[r*1.03,h],[r*.97,h],[r*.85,h*.45],[r*.74,.022],[0,.022]],1,1,c,36);
     const p=[],e=V(cos(a),0,sin(a)),f=V(-sin(a),0,cos(a));for(let i=0;i<=20;i++){const t=i/20*PI;p.push(V(x,h*.95+sin(t)*r*.28,z).addScaledVector(e,cos(t)*r*1.04).addScaledVector(f,sin(t)*r*.98))}steel.tube(p,p.map(()=>.0035),6);
     const m=p[10],m0=p[9],m1=p[11];wood.tube([m0,m,m1],[.011,.012,.011],10,1,()=>[.7,.55,.4]);for(const s of[-1,1])steel.box(x+s*e.x*r*1.0-.012,x+s*e.x*r*1.0+.012,h*.86,h*.99,z+s*e.z*r*1.0-.012,z+s*e.z*r*1.0+.012,1)};
-  pail(steel,-3.62,-7.42,.155,.29,[1,1,1],.35);pail(cer,-3.92,-7.08,.15,.28,[.025,.10,.27],2.6);col(-4.08,X1,0,.5,-7.58,ZB)}
+  pail(steel,-3.62,-7.42,.155,.29,[1,1,1],.35);pail(cer,-3.92,-7.08,.15,.28,[.025,.10,.27],2.6);col(-4.08,X1,0,.5,-7.58,ZB);
+  // ---- 右牆：放花灑的層板、機器人充電座 ----
+  wood.box(X1-.27,X1,.775,.8,-8.2,-7.56,1.5,[.95,.88,.78]);for(const z of[-8.1,-7.66]){metal.box(X1-.22,X1,.755,.775,z-.01,z+.01,1);metal.box(X1-.02,X1,.6,.775,z-.01,z+.01,1)}col(X1-.27,X1,.7,.82,-8.2,-7.56);
+  inner.box(X1-.08,X1,1.06,1.56,-8.65,-8.35,1,[.5,.5,.48]);metal.box(X1-.084,X1-.08,1.2,1.44,-8.59,-8.41,1);for(const k of[-1,1])steel.box(X1-.1,X1-.08,1.29,1.35,-8.5+k*.022-.006,-8.5+k*.022+.006,1);
+  metal.box(X1-.02,X1,.02,1.06,-8.51,-8.49,1);inner.box(X1-.42,X1-.02,0,.012,-8.72,-8.28,1,[.06,.062,.065])}
 function storageLive(scene){const m=patch(new T.MeshStandardMaterial({vertexColors:true,roughness:.58,envMapIntensity:.35,side:T.DoubleSide}),{}),o=new T.Mesh(bam.geo(),m);o.castShadow=o.receiveShadow=true;scene.add(o)}

@@ -4,9 +4,9 @@ const AO_GLSL=`
 uniform sampler2D uN;uniform float uT,uAmb;varying vec3 vWP;float indoor=0.;
 #ifndef ROBOT
 // 機器人的影子：日照陰影圖只在載入時算一次，所以會動的機器人改用膠囊解析求影
-uniform vec4 uRb[28],uRbC;uniform vec3 uRbS,uRbF1,uRbF2;
+uniform vec4 uRb[32],uRbC;uniform vec3 uRbS,uRbF1,uRbF2;
 float rbSun(vec3 p){vec3 q=uRbC.xyz-p;float t=dot(q,uRbS);if(t<-1.||length(q-uRbS*t)>uRbC.w)return 1.;float s=1.;
- for(int i=0;i<14;i++){vec3 a=uRb[i*2].xyz,b=uRb[i*2+1].xyz-a,o=p-a;float r=uRb[i*2].w,bb=dot(b,b),d=dot(uRbS,b),e=dot(o,b),f=dot(o,uRbS);float y=clamp((e-f*d)/max(1e-5,bb-d*d),0.,1.);vec3 c=a+b*y-p;float x=max(0.,dot(c,uRbS));float w=.004+.011*x;s*=smoothstep(r-w,r+w,length(c-uRbS*x));}
+ for(int i=0;i<16;i++){vec3 a=uRb[i*2].xyz,b=uRb[i*2+1].xyz-a,o=p-a;float r=uRb[i*2].w,bb=dot(b,b),d=dot(uRbS,b),e=dot(o,b),f=dot(o,uRbS);float y=clamp((e-f*d)/max(1e-5,bb-d*d),0.,1.);vec3 c=a+b*y-p;float x=max(0.,dot(c,uRbS));float w=.004+.011*x;s*=smoothstep(r-w,r+w,length(c-uRbS*x));}
  return s;}
 float rbAO(vec3 p){vec3 a=(p-uRbF1)*vec3(1.,1.6,1.),b=(p-uRbF2)*vec3(1.,1.6,1.),c=(p-uRbC.xyz)*vec3(1.,.45,1.);return(1.-.55*exp(-dot(a,a)*70.))*(1.-.55*exp(-dot(b,b)*70.))*(1.-.34*exp(-dot(c,c)*7.));}
 #endif
