@@ -1,0 +1,138 @@
+// ============ 山屋管家機器人：模型、繞屋走路、影子 ============
+// 尺寸（公尺）：大腿、小腿、腳踝離地、髖寬、站立髖高、上臂、前臂
+const RB={TH:.42,SH:.41,AN:.08,HW:.09,HIP:.852,UA:.265,FA:.235,CYC:.88,ST:.62,V:.6};
+Object.assign(U,{uRb:{value:Array.from({length:28},()=>new T.Vector4(0,-99,0,.01))},uRbS:{value:SUN},uRbC:{value:new T.Vector4(0,-99,0,1.1)},uRbF1:{value:V(0,-99,0)},uRbF2:{value:V(0,-99,0)}});
+
+// 斷面放樣：每個斷面 [y, 半寬 x, 半深 z, 中心 z, 方圓度]，2 是橢圓，越大越方
+function rbLoft(secs){
+  const N=secs.length-1,cr=(a,b,c,d,t)=>.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t*t*t);
+  const at=v=>{const q=clamp(v)*N,i=min(N-1,floor(q)),t=q-i,S=j=>secs[clamp(j,0,N)];return[0,1,2,3,4].map(k=>cr(S(i-1)[k]??0,S(i)[k]??0,S(i+1)[k]??0,S(i+2)[k]??0,t))};
+  const P=(a,v)=>{const[y,rx,rz,cz,n]=at(v),e=2/max(1.6,n),c=cos(a),s=sin(a);return V(Math.sign(c)*abs(c)**e*max(0,rx),y,cz+Math.sign(s)*abs(s)**e*max(0,rz))};
+  const Nn=(a,v)=>{const h=.012,k=.05,v0=max(.004,v-h),v1=min(.996,v+h);const n=P(a+k,clamp(v,.004,.996)).sub(P(a-k,clamp(v,.004,.996))).cross(P(a,v1).sub(P(a,v0))).negate();return n.lengthSq()<1e-14?V(0,v<.5?-1:1,0):n.normalize()};
+  return{P,Nn}}
+function rbShell(g,secs,c,{n=32,m=20}={}){const{P,Nn}=rbLoft(secs);let pr=null;const up=secs[secs.length-1][0]>secs[0][0];
+  for(let j=0;j<=m;j++){const v=j/m,row=[];for(let i=0;i<=n;i++){const a=i/n*2*PI,p=P(a,v),q=j==0?V(0,up?-1:1,0):j==m?V(0,up?1:-1,0):Nn(a,v);if(!up&&j&&j<m)q.negate();row.push(g.v(p.x,p.y,p.z,q.x,q.y,q.z,0,0,c[0],0,c[1],c[2]))}
+    if(pr)for(let i=0;i<n;i++)up?g.q(pr[i],row[i],row[i+1],pr[i+1]):g.q(pr[i],pr[i+1],row[i+1],row[i]);pr=row}}
+// 貼在外殼表面的圓角面板（面罩、燈帶、背後的充電座）
+function rbPatch(g,secs,a0,da,v0,dv,off,c,pw=4,rim=0){const{P,Nn}=rbLoft(secs),dn=secs[secs.length-1][0]<secs[0][0],n=rim?48:28,m=rim?30:14;let pr=null;
+  for(let j=0;j<=m;j++){const y=sin((j/m-.5)*PI),w=max(0,1-abs(y)**pw)**(1/pw),row=[];for(let i=0;i<=n;i++){const a=a0-(i/n*2-1)*w*da,v=v0+y*dv,e=Nn(a,v);if(dn)e.negate();const k=rim?ss(0,.09,1-max(abs(y),abs(i/n*2-1))):1,p=P(a,v).addScaledVector(e,lerp(-.002,off,k));row.push(g.v(p.x,p.y,p.z,e.x,e.y,e.z,0,0,c[0],0,c[1],c[2]))}
+    if(pr)for(let i=0;i<n;i++)g.q(pr[i],pr[i+1],row[i+1],row[i]);pr=row}}
+function rbBall(g,x,y,z,r,c,sx=1,sy=1,sz=1){const n=22,m=12;let pr=null;for(let j=0;j<=m;j++){const b=(j/m-.5)*PI,row=[];for(let i=0;i<=n;i++){const a=i/n*2*PI,q=V(cos(b)*cos(a),sin(b),cos(b)*sin(a)),e=V(q.x/sx,q.y/sy,q.z/sz).normalize();row.push(g.v(x+q.x*r*sx,y+q.y*r*sy,z+q.z*r*sz,e.x,e.y,e.z,0,0,c[0],0,c[1],c[2]))}if(pr)for(let i=0;i<n;i++)g.q(pr[i],row[i],row[i+1],pr[i+1]);pr=row}}
+// 橫向（沿 x）的圓盤，用在關節側蓋
+function rbDisc(g,x,y,z,r,w,c,s=1){const n=28,pf=[[0,w],[r*.82,w],[r*.95,w*.8],[r,w*.45],[r,0]];let pr=null;for(let j=0;j<pf.length;j++){const a=pf[max(0,j-1)],b=pf[min(pf.length-1,j+1)],nr=-(b[1]-a[1]),nx=b[0]-a[0],l=hypot(nr,nx)||1,row=[];
+    for(let i=0;i<=n;i++){const t=i/n*2*PI;row.push(g.v(x+s*pf[j][1],y+sin(t)*pf[j][0],z+cos(t)*pf[j][0],s*nx/l,sin(t)*nr/l,cos(t)*nr/l,0,0,c[0],0,c[1],c[2]))}if(pr)for(let i=0;i<n;i++)g.q(pr[i],row[i],row[i+1],pr[i+1]);pr=row}}
+
+// 讓每個三角形的正面都朝外，與頂點法線一致
+function rbFix(g){const p=g.p,n=g.n,o=[];for(let t=0;t<g.i.length;t+=3){const[a,b,c]=g.i.slice(t,t+3).map(k=>k*3),e=[0,1,2].map(k=>p[b+k]-p[a+k]),f=[0,1,2].map(k=>p[c+k]-p[a+k]),x=[e[1]*f[2]-e[2]*f[1],e[2]*f[0]-e[0]*f[2],e[0]*f[1]-e[1]*f[0]];if(hypot(...x)<1e-10)continue;
+    const d=[0,1,2].reduce((q,k)=>q+x[k]*(n[a+k]+n[b+k]+n[c+k]),0);d<0?o.push(a/3,c/3,b/3):o.push(a/3,b/3,c/3)}g.i=o;return g}
+
+function robotLive(scene,ground){
+  const wh=[.5,.5,.48],dk=[.04,.043,.047],jt=[.016,.017,.019],bb=[.36,.235,.095],gl=[.006,.007,.008];
+  const shellM=patch(new T.MeshStandardMaterial({vertexColors:true,roughness:.44,envMapIntensity:.42}),{defs:{ROBOT:''}}),
+    darkM=patch(new T.MeshStandardMaterial({vertexColors:true,roughness:.6,envMapIntensity:.4}),{defs:{ROBOT:''}}),
+    visM=patch(new T.MeshStandardMaterial({vertexColors:true,roughness:.13,envMapIntensity:.75}),{defs:{ROBOT:''}}),
+    lit=new T.MeshBasicMaterial({color:new T.Color(1.15,1.9,1.35)});
+  const all=new T.Group;scene.add(all);
+  const part=(par,f)=>{const G=new T.Group,s=new GB,d=new GB,v=new GB,l=new GB;f(s,d,v,l);for(const[g,m]of[[s,shellM],[d,darkM],[v,visM],[l,lit]])if(g.i.length){const o=new T.Mesh(rbFix(g).geo(),m);o.receiveShadow=true;G.add(o)}par.add(G);return G};
+
+  // ---- 骨盆與腰 ----
+  const hip=part(all,(s,d)=>{const HP=[[-.085,0,0,0,2.4],[-.08,.05,.052,0,2.4],[-.045,.1,.08,0,2.5],[.0,.128,.092,0,2.5],[.05,.12,.086,0,2.5],[.085,.104,.076,0,2.4],[.09,0,0,0,2.4]];
+    rbShell(d,HP,dk,{m:24});rbPatch(s,HP,PI/2,.95,.62,.17,.006,wh,3.2,1);rbPatch(s,HP,-PI/2,.95,.62,.17,.006,wh,3.2,1);
+    for(const k of[-1,1])rbBall(d,k*.088,-.012,0,.066,dk);
+    for(let i=0;i<7;i++)rbShell(d,[[.066+i*.018,.09,.066,0,2.4],[.075+i*.018,.0955,.071,0,2.4],[.084+i*.018,.09,.066,0,2.4]],jt,{m:6})});
+  // ---- 軀幹：深色本體，前後各一片淺色護甲 ----
+  const CH=[[.03,0,0,0,2.4],[.034,.092,.068,0,2.4],[.09,.112,.082,.002,2.5],[.17,.136,.098,.006,2.6],[.26,.16,.112,.007,2.6],[.34,.168,.108,.002,2.6],[.4,.142,.088,-.006,2.4],[.44,.085,.064,-.01,2.2],[.465,.052,.05,-.008,2],[.47,0,0,-.008,2]];
+  const torso=part(hip,(s,d,v,l)=>{
+    rbShell(d,CH,dk,{n:44,m:40});
+    rbPatch(s,CH,PI/2,1.12,.6,.165,.0075,wh,4.5,1);rbPatch(s,CH,PI/2,.8,.3,.082,.006,wh,4,1);
+    rbPatch(s,CH,-PI/2,1.05,.57,.2,.0075,wh,4.5,1);
+    rbPatch(v,CH,PI/2,.085,.655,.011,.0092,gl);rbPatch(l,CH,PI/2,.05,.655,.0028,.0102,[.8,.8,.8],3);
+    rbPatch(v,CH,-PI/2,.3,.56,.09,.0092,gl,4);for(const k of[-1,1])rbPatch(s,CH,-PI/2+k*.1,.035,.56,.02,.0105,bb,2);
+    for(const k of[-1,1]){d.tube([V(k*.12,.36,-.004),V(k*.2,.36,-.004)],[.05,.044],22,1,()=>dk);rbBall(d,k*.2,.36,-.004,.048,jt)}
+    d.tube([V(0,.44,-.01),V(0,.53,0)],[.05,.043],22,1,()=>dk);for(let i=0;i<4;i++)d.tube([V(0,.466+i*.014,-.007+i*.002),V(0,.471+i*.014,-.007+i*.002),V(0,.476+i*.014,-.007+i*.002)],[.046,.05,.046],22,1,()=>jt)});
+  torso.position.y=.13;
+  // ---- 頭：整片黑色亮面臉，後腦淺色外殼，兩側各一道細燈 ----
+  const HD=[[.0,0,0,.02,2.2],[.004,.03,.038,.022,2.2],[.03,.053,.07,.014,2.3],[.075,.068,.088,.006,2.4],[.13,.075,.097,.0,2.4],[.18,.071,.092,-.004,2.3],[.215,.052,.068,-.008,2.1],[.232,.024,.032,-.01,2],[.235,0,0,-.01,2]];
+  const head=part(torso,(s,d,v,l)=>{rbShell(d,HD,dk,{n:48,m:40});rbPatch(s,HD,-PI/2,1.5,.56,.36,.005,wh,4,1);
+    rbPatch(v,HD,PI/2,1.42,.5,.4,.0055,gl,3.2,1);
+    for(const k of[-1,1])rbPatch(l,HD,PI/2+k*1.52,.014,.5,.1,.0042,[.8,.8,.8],3)});
+  head.position.y=.505;
+  // ---- 手臂 ----
+  const arms=[1,-1].map(k=>{const out=k>0?0:PI;
+    const up=part(torso,(s,d)=>{const U1=[[.052,0,0,0,2.2],[.048,.026,.028,0,2.2],[.02,.05,.056,0,2.2],[-.03,.053,.06,0,2.2],[-.09,.045,.052,0,2.3],[-.17,.038,.044,0,2.3],[-.225,.034,.038,0,2.3],[-.232,0,0,0,2.3]];
+      rbShell(d,U1,dk,{m:30});rbPatch(s,U1,out,1.2,.29,.21,.0065,wh,3.4,1);rbPatch(s,U1,out,1.0,.68,.12,.005,wh,3.6,1);
+      if(k>0)rbShell(s,[[-.222,.0352,.0392,0,2.3],[-.226,.0362,.0402,0,2.3],[-.23,.0345,.0385,0,2.3]],bb,{m:4});
+      rbBall(d,0,-RB.UA,0,.036,jt);d.tube([V(0,-.21,0),V(0,-RB.UA,0)],[.028,.028],16,1,()=>dk)});
+    up.position.set(k*.214,.36,-.004);
+    const lo=part(up,(s,d)=>{const F1=[[-.012,0,0,0,2.3],[-.016,.029,.032,0,2.3],[-.06,.038,.043,0,2.3],[-.13,.035,.039,0,2.3],[-.2,.026,.029,0,2.3],[-.206,0,0,0,2.3]];
+      rbShell(d,F1,dk);rbPatch(s,F1,out,1.35,.52,.3,.005,wh,3.6,1);d.tube([V(0,-.195,0),V(0,-RB.FA-.012,0)],[.021,.019],16,1,()=>jt);
+      const y=-RB.FA;rbShell(d,[[y-.002,0,0,.0,2.8],[y-.006,.013,.026,.0,2.8],[y-.035,.0165,.04,.0,2.8],[y-.072,.015,.042,.0,2.8],[y-.084,.0,.0,.0,2.8]],jt,{n:24,m:12});
+      for(let i=0;i<4;i++){const z=.031-i*.0205,L=[.068,.076,.071,.056][i],p=[V(0,y-.076,z),V(-k*.004,y-.076-L*.42,z),V(-k*.015,y-.076-L*.74,z*.97),V(-k*.032,y-.076-L*.96,z*.95)];
+        d.tube(p,[.0088,.0085,.0078,.0066],10,1,()=>dk);rbBall(d,p[1].x,p[1].y,p[1].z,.0094,jt);rbBall(d,p[2].x,p[2].y,p[2].z,.0085,jt);rbBall(d,p[3].x,p[3].y,p[3].z,.0067,dk)}
+      const t=[V(-k*.004,y-.024,.033),V(-k*.013,y-.05,.056),V(-k*.022,y-.082,.064)];d.tube(t,[.0112,.0098,.0078],10,1,()=>dk);rbBall(d,t[1].x,t[1].y,t[1].z,.0104,jt);rbBall(d,t[2].x,t[2].y,t[2].z,.0079,dk)});
+    lo.position.y=-RB.UA;return{k,up,lo}});
+  // ---- 腿：每節以上端關節為原點，向 -y 延伸 ----
+  const legs=[1,-1].map((k,i)=>({k,off:i*.5,
+    th:part(all,(s,d)=>{const T1=[[.03,0,0,0,2.2],[.024,.038,.042,0,2.2],[-.03,.066,.074,.002,2.3],[-.12,.067,.076,.005,2.3],[-.25,.053,.062,.005,2.3],[-.35,.045,.051,.002,2.3],[-.372,.036,.04,0,2.3],[-.376,0,0,0,2.3]];
+      rbShell(d,T1,dk,{m:34});rbPatch(s,T1,PI/2-k*.4,1.25,.55,.3,.0065,wh,3.8,1);
+      d.tube([V(0,-.35,0),V(0,-RB.TH,0)],[.036,.036],18,1,()=>dk);rbBall(d,0,-RB.TH,0,.045,jt);for(const e of[-1,1])rbDisc(d,e*.036,-RB.TH,0,.027,.008,dk,e)}),
+    sh:part(all,(s,d)=>{const S1=[[-.028,0,0,.002,2.3],[-.033,.036,.038,.002,2.3],[-.09,.048,.056,-.006,2.3],[-.16,.047,.06,-.013,2.3],[-.27,.036,.044,-.007,2.3],[-.35,.029,.033,0,2.3],[-.356,0,0,0,2.3]];
+      rbShell(d,S1,dk,{m:32});rbPatch(s,S1,PI/2,1.2,.5,.37,.006,wh,3.8,1);rbPatch(s,S1,-PI/2,.75,.42,.19,.0055,wh,3,1);
+      d.tube([V(0,-.34,0),V(0,-RB.SH,0)],[.024,.024],16,1,()=>jt);rbBall(d,0,-RB.SH,0,.031,jt)}),
+    ft:part(all,(s,d)=>{const y=-RB.AN,FT=[[y+.016,0,0,.045,3],[y+.017,.045,.122,.045,3],[y+.034,.044,.118,.041,2.8],[y+.054,.038,.088,.02,2.5],[y+.076,.031,.048,-.001,2.3],[y+.086,.0,.0,-.004,2.2]];
+      rbShell(d,[[y,0,0,.046,3.2],[y+.001,.041,.119,.046,3.2],[y+.008,.047,.127,.046,3.2],[y+.016,.046,.125,.046,3.2],[y+.018,0,0,.046,3.2]],jt,{n:40,m:14});rbShell(d,FT,dk,{n:40,m:20});rbPatch(s,FT,PI/2,1.25,.55,.2,.004,wh,3.4,1)})}));
+
+  // ---- 路線：沿環屋步道的封閉曲線，依弧長取樣；棧板旁往外讓一點，免得踩到邊緣 ----
+  const cv=new T.CatmullRomCurve3(PATHS[1].map(p=>V(p[0]+(p[0]>1.38?.4:0),0,p[2])),true,'centripetal'),NS=1200,sp=cv.getSpacedPoints(NS).slice(0,NS),LEN=cv.getLength();
+  const idx=(s,f)=>{const q=((s/LEN)%1+1)%1*NS,i=floor(q)%NS;return f(i,(i+1)%NS,q-floor(q))};
+  const xz=s=>idx(s,(a,b,t)=>[lerp(sp[a].x,sp[b].x,t),lerp(sp[a].z,sp[b].z,t)]);
+  const yawAt=s=>{const a=xz(s-.22),b=xz(s+.22);return atan2(b[0]-a[0],b[1]-a[1])};
+  const raw=sp.map(p=>pd(p.x,p.z)[1]),gh=(x,z,y)=>{const g=ground(x,z,y+.1)[0];return g<-90?y:g};
+  const lvl=sp.map((p,i)=>{let s=0,w=0;for(let k=-28;k<=28;k++){const j=(i+k+NS)%NS,q=1-abs(k)/29;s+=q*gh(sp[j].x,sp[j].z,raw[j]);w+=q}return s/w});
+  const lev=s=>idx(s,(a,b,t)=>lerp(lvl[a],lvl[b],t));
+  // 第 n 步的落腳點：身體經過時踩在正下方，著地期間完全不動
+  const TOE=.15,HEEL=.075;
+  const plant=(L,n)=>{if(L.c0?.n===n)return L.c0;if(L.c1?.n===n)return L.c1;const s=(n+RB.ST/2-L.off)*RB.CYC,[x,z]=xz(s),a=yawAt(s),y=lev(s),fx=sin(a),fz=cos(a),px=x+fz*L.k*.085,pz=z-fx*L.k*.085,h=gh(px-fx*HEEL,pz-fz*HEEL,y),t=gh(px+fx*TOE,pz+fz*TOE,y);
+    const o={n,x:px,z:pz,a,y:lerp(h,t,HEEL/(HEEL+TOE)),sl:atan2(t-h,HEEL+TOE)};L.c0=L.c1;L.c1=o;return o};
+  const angMix=(a,b,t)=>a+(((b-a)%(2*PI)+3*PI)%(2*PI)-PI)*t;
+  const _x=V(0,0,0),_y=V(0,0,0),_z=V(0,0,0),_m=new T.Matrix4;
+  const aim=(o,a,b,f)=>{_y.copy(a).sub(b).normalize();_z.copy(f).addScaledVector(_y,-f.dot(_y)).normalize();_x.crossVectors(_y,_z);_m.makeBasis(_x,_y,_z);o.quaternion.setFromRotationMatrix(_m);o.position.copy(a)};
+  const cap=(i,a,b,r)=>{U.uRb.value[i*2].set(a.x,a.y,a.z,r);U.uRb.value[i*2+1].set(b.x,b.y,b.z,0)};
+  const S={s:0,v:reduce?0:RB.V,t:0,look:0,nod:0,stop:false,pause:false};
+  function pose(P){
+    const s=S.s,[x,z]=xz(s),yaw=yawAt(s),q=s/RB.CYC,fx=sin(yaw),fz=cos(yaw),F=V(fx,0,fz),Lf=V(fz,0,-fx);
+    const sway=-cos(2*PI*(q-RB.ST/2+.5))*.016,bob=-.008*cos(4*PI*(q-.06)),tw=.075*cos(2*PI*q);
+    // 腳
+    for(const L of legs){const c=q+L.off,n=floor(c),p=c-n,A=plant(L,n);let b=A,lift=0,pi;
+      if(p<RB.ST)pi=p<.1?-.24*(1-ss(0,.1,p)):.46*ss(.42,RB.ST,p);
+      else{const u=(p-RB.ST)/(1-RB.ST),B=plant(L,n+1),e=lerp(u,ss(0,1,u),.75);b={x:lerp(A.x,B.x,e),z:lerp(A.z,B.z,e),y:lerp(A.y,B.y,e),a:angMix(A.a,B.a,e),sl:lerp(A.sl,B.sl,e)};lift=.052*sin(PI*u)**1.2;pi=lerp(.46,-.24,ss(0,.85,u))}
+      const pv=pi>0?TOE-.005:-HEEL,cp=cos(pi),sn=sin(pi),f=pv+(-pv)*cp+RB.AN*sn,h=pv*sn+RB.AN*cp,cs=cos(b.sl),sl=sin(b.sl),ff=f*cs-h*sl,hh=f*sl+h*cs;
+      L.fw=V(sin(b.a),0,cos(b.a));L.A=V(b.x+L.fw.x*ff,b.y+hh+lift,b.z+L.fw.z*ff);L.ft.position.copy(L.A);L.ft.rotation.set(pi-b.sl,b.a,0,'YXZ')}
+    // 髖：兩腳都搆得到的高度，下坡自然屈膝
+    const cx=x+Lf.x*sway,cz=z+Lf.z*sway;let hy=lev(s)+RB.HIP+bob-.42*abs(lev(s+.45)-lev(s-.45))/.9;const RL=RB.TH+RB.SH-.007;
+    for(const L of legs){L.hx=cx+Lf.x*L.k*RB.HW;L.hz=cz+Lf.z*L.k*RB.HW;const d=hypot(L.A.x-L.hx,L.A.z-L.hz),m=L.A.y+sqrt(max(.01,RL*RL-d*d)),e=.05,w=clamp(.5+.5*(m-hy)/e);hy=lerp(m,hy,w)-e*w*(1-w)}
+    S.hy=hy;hip.position.set(cx,hy,cz);hip.rotation.set(.035,yaw+tw*.5,-sway*1.1,'YXZ');
+    torso.rotation.set(.015,-tw*1.25,sway*.8,'YXZ');
+    // 頭：看著前方的路，偶爾掃視；停下時看你
+    const near=S.stop&&P?clamp(angMix(0,atan2(P.x-x,P.z-z)-yaw,1),-1.15,1.15):clamp(angMix(0,yawAt(s+1.1)-yaw,1),-.5,.5)+.34*sin(S.t*.43)*ss(.2,.9,sin(S.t*.17+1));
+    S.want=near;S.wn=S.stop&&P?-clamp(atan2(P.y+1.6-(hy+.76),max(.4,hypot(P.x-x,P.z-z))),-.4,.5):.1+.04*sin(S.t*.6);head.rotation.set(S.nod,S.look,0,'YXZ');
+    for(const L of legs){const H=V(L.hx,hy,L.hz),D=L.A.clone().sub(H),d=min(D.length(),RB.TH+RB.SH-.001),u=D.normalize(),c=(d*d+RB.TH**2-RB.SH**2)/(2*d),k=sqrt(max(0,RB.TH**2-c*c)),bf=F.clone().lerp(L.fw,.5),b=bf.addScaledVector(u,-bf.dot(u)).normalize(),K=H.clone().addScaledVector(u,c).addScaledVector(b,k);
+      aim(L.th,H,K,F);aim(L.sh,K,L.A,L.fw);L.H=H;L.K=K}
+    for(const a of arms){const c=cos(2*PI*(q+(a.k>0?0:.5)+.02));a.up.rotation.set(.04+.30*c,0,a.k*.085);a.lo.rotation.set(-.42+.16*c,0,0)}
+    // 影子用的膠囊
+    all.updateMatrixWorld(true);const W=(o,x,y,z)=>V(x,y,z).applyMatrix4(o.matrixWorld);let i=0;
+    cap(i++,W(torso,0,.16,0),W(torso,0,.3,0),.122);cap(i++,W(hip,0,-.01,0),W(hip,0,.17,0),.092);cap(i++,W(head,0,.085,0),W(head,0,.15,0),.082);
+    for(const a of arms){cap(i++,W(a.up,0,.0,0),W(a.up,0,-RB.UA,0),.043);cap(i++,W(a.lo,0,0,0),W(a.lo,0,-RB.FA-.1,0),.034)}
+    for(const L of legs){cap(i++,L.H,L.K,.062);cap(i++,L.K,L.A,.042)}
+    
+    cap(i++,W(torso,-.13,.35,0),W(torso,.13,.35,0),.075);for(const L of legs)cap(i++,W(L.ft,0,-.045,-.035),W(L.ft,0,-.052,.13),.035);U.uRbF1.value.copy(W(legs[0].ft,0,-RB.AN,.04));U.uRbF2.value.copy(W(legs[1].ft,0,-RB.AN,.04));
+    U.uRbC.value.set(cx,hy+.02,cz,1.0)}
+  function tick(dt,P){S.t+=dt;
+    if(!reduce&&!S.pause){
+      // 前方有人就停：煞在雙腳著地的瞬間，不會單腳懸空
+      const[x,z]=xz(S.s),yw=yawAt(S.s),dx=P.x-x,dz=P.z-z,r=hypot(dx,dz),f=dx*sin(yw)+dz*cos(yw),sd=abs(dx*cos(yw)-dz*sin(yw)),lim=S.stop?1.6:1.25,b=!P.fly&&abs(P.y-lev(S.s))<1.2&&f>-.25&&r<lim&&sd<(S.stop?.75:.6);S.stop=b;
+      if(b){const h=RB.CYC/2,o=.06*RB.CYC,to=Math.ceil((S.s-o)/h-1e-4)*h+o-S.s,v=min(S.v,max(.05,to*4.5));S.v=v;S.s+=min(to,v*dt);if(to<.002)S.v=0}
+      else{S.v+=clamp(RB.V-S.v,-dt*1.2,dt*.8);S.s+=S.v*dt}}
+    const k=1-exp(-dt*3.5);S.look+=(S.want-S.look)*k||0;S.nod+=(S.wn-S.nod)*k||0;pose(P)}
+  Object.assign(S,{want:0,wn:.1});S.s=19.06*RB.CYC;pose(null); // 從屋後步道起步，開場的照片視角維持原構圖
+  return{S,LEN,RB,all,hip,head,legs,arms,xz,yawAt,lev,pose,tick}}

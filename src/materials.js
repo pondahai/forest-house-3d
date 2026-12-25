@@ -2,6 +2,14 @@
 const U={uT:{value:0},uW:{value:1},uN:{value:null},uIn:{value:0},uAmb:{value:.42},uGap:{value:new T.Vector2(.5,.6)},uSunU:{value:V(0,0,0)},uSunV:{value:V(0,0,0)}};
 const AO_GLSL=`
 uniform sampler2D uN;uniform float uT,uAmb;varying vec3 vWP;float indoor=0.;
+#ifndef ROBOT
+// 機器人的影子：日照陰影圖只在載入時算一次，所以會動的機器人改用膠囊解析求影
+uniform vec4 uRb[28],uRbC;uniform vec3 uRbS,uRbF1,uRbF2;
+float rbSun(vec3 p){vec3 q=uRbC.xyz-p;float t=dot(q,uRbS);if(t<-1.||length(q-uRbS*t)>uRbC.w)return 1.;float s=1.;
+ for(int i=0;i<14;i++){vec3 a=uRb[i*2].xyz,b=uRb[i*2+1].xyz-a,o=p-a;float r=uRb[i*2].w,bb=dot(b,b),d=dot(uRbS,b),e=dot(o,b),f=dot(o,uRbS);float y=clamp((e-f*d)/max(1e-5,bb-d*d),0.,1.);vec3 c=a+b*y-p;float x=max(0.,dot(c,uRbS));float w=.004+.011*x;s*=smoothstep(r-w,r+w,length(c-uRbS*x));}
+ return s;}
+float rbAO(vec3 p){vec3 a=(p-uRbF1)*vec3(1.,1.6,1.),b=(p-uRbF2)*vec3(1.,1.6,1.),c=(p-uRbC.xyz)*vec3(1.,.45,1.);return(1.-.55*exp(-dot(a,a)*70.))*(1.-.55*exp(-dot(b,b)*70.))*(1.-.34*exp(-dot(c,c)*7.));}
+#endif
 float win(vec3 p,vec3 n,vec3 c,float s){vec3 d=c-p;float l=dot(d,d);return s*(.35+.65*max(0.,dot(n,d/sqrt(l+.01))))/(1.+l*.30);}
 float houseAO(vec3 p,vec3 n){vec3 q=p+n*.06;float a=1.,s=.13;
  if(q.y<-.27&&q.y>-3.&&q.x>-6.6&&q.x<-.3&&q.z>-6.58&&q.z<-.72){indoor=1.;s=.10+(q.z<-5.45&&q.x<-2.6&&q.y<-.05-(q.x+5.6)*.797?win(q,n,vec3(-5.9,-.45,-5.95),.85):0.)+win(q,n,vec3(-6.75,-.72,-2.75),.95)+win(q,n,vec3(-3.4,-.45,-3.2),.5)+win(q,n,vec3(-1.3,-.4,-5.4),.45)+win(q,n,vec3(-3.4,-1.5,-1.),.18);return min(1.,s*.62);}
@@ -35,7 +43,7 @@ wp4=modelMatrix*wp4;
  vec3 o=vec3(sin(uT*.9+wp4.x*.35+wp4.z*.2)*.05+sin(uT*2.3+wp4.y*1.7+wp4.x*2.1)*.018,sin(uT*1.9+wp4.x*1.9+wp4.z*2.3)*.016,cos(uT*.8+wp4.z*.4)*.04+sin(uT*2.7+wp4.z*2.4+wp4.y)*.016)*s;transformed+=o;}
 #endif
 vWP=wp4.xyz;`;
-const AOFRAG='#include <aomap_fragment>\n{vec3 wn=inverseTransformDirection(normal,viewMatrix);float hao=houseAO(vWP,wn);hao*=mix(uAmb,1.,indoor);reflectedLight.indirectDiffuse*=hao;reflectedLight.indirectSpecular*=hao*hao;if(vWP.y<-.27&&vWP.y>-3.2&&vWP.x>-6.56&&vWP.x<-.34&&vWP.z>-6.54&&vWP.z<-.79){float wd=smoothstep(-6.4,-3.5,vWP.x);reflectedLight.indirectDiffuse*=mix(vec3(1.),vec3(1.16,.96,.74),wd);reflectedLight.directDiffuse*=.12;reflectedLight.directSpecular*=.12;}}';
+const AOFRAG='#include <aomap_fragment>\n{vec3 wn=inverseTransformDirection(normal,viewMatrix);float hao=houseAO(vWP,wn);hao*=mix(uAmb,1.,indoor);reflectedLight.indirectDiffuse*=hao;reflectedLight.indirectSpecular*=hao*hao;\n#ifndef ROBOT\nif(distance(vWP,uRbC.xyz)<9.){float rs=rbSun(vWP),ra=rbAO(vWP);reflectedLight.directDiffuse*=rs;reflectedLight.directSpecular*=rs;reflectedLight.indirectDiffuse*=ra;reflectedLight.indirectSpecular*=ra;}\n#endif\nif(vWP.y<-.27&&vWP.y>-3.2&&vWP.x>-6.56&&vWP.x<-.34&&vWP.z>-6.54&&vWP.z<-.79){float wd=smoothstep(-6.4,-3.5,vWP.x);reflectedLight.indirectDiffuse*=mix(vec3(1.),vec3(1.16,.96,.74),wd);reflectedLight.directDiffuse*=.12;reflectedLight.directSpecular*=.12;}}';
 function patch(m,{veg=0,atl=1024,bark=0,conc=0,ground=0,tint='',defs={}}={}){
   m.defines={...(m.defines||{}),...defs};if(veg==1)m.defines.VEG='';
   m.onBeforeCompile=s=>{Object.assign(s.uniforms,U,m.userData.u||{});
