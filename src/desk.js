@@ -29,7 +29,9 @@ const TALK=[
 // 管家機器人的狀態：[面板顯示, 推播全文, 紀錄短句]；後兩項留空就不推播
 const RBMSG={charge:['充電中','四圈都做完了，回來充電。','回來充電'],patrol:['巡邏中','充飽電了，開始第一圈巡邏。','開始巡邏'],fly:['看蝴蝶','門口飛來一隻蝴蝶，我停下來看看。','看見蝴蝶'],patrol2:['巡邏中'],
   takeBroom:['拿掃把','第一圈巡完，屋外一切正常。','巡邏完成'],goSweep:['前往門口'],sweep:['掃落葉','開始掃門口的落葉。','開始掃地'],swept:['收掃把','','掃完落葉'],hangBroom:['掛回掃把'],toCan:['去拿花灑'],takeCan:['拿花灑'],goPour:['前往澆花','拿好花灑，準備去門口澆花。','拿好花灑'],
-  pourA:['澆花','正在澆門口的三盆植物。','開始澆花'],pourB:['澆花'],poured:['收花灑','三盆植物都澆好了。','澆花完成'],putCan:['放回花灑'],goShelf:['前往書架','接下來進屋整理一樓的書架。','去整理書架'],tidy:['整理書架','我在書架前，先看看哪些書放歪了。','檢查書架'],tidied:['返回充電','','書架整理好'],stop:['停下等候','前面有人，我先停下來等。','停下等人']};
+  pourA:['澆花','正在澆門口的三盆植物。','開始澆花'],pourB:['澆花'],poured:['收花灑','三盆植物都澆好了。','澆花完成'],putCan:['放回花灑'],goShelf:['前往書架','接下來進屋整理一樓的書架。','去整理書架'],tidy:['整理書架','我在書架前，先看看哪些書放歪了。','檢查書架'],tidied:['返回充電','','書架整理好'],goIn:['進屋陪伴','','進屋陪伴'],goOut:['準備出門','天亮了，雨也停了，我準備出門工作。','恢復室外'],dropBroom:['放下掃把'],dropCan:['放下花灑'],pickBroom:['拿起掃把'],pickCan:['拿起花灑'],
+  goRead:['走回書架','陽台看過了，我回一樓看書。','陽台正常'],takeBook:['挑一本書'],read:['看書','我在一樓書架前看書，想聊就過來。','開始看書'],talk:['陪你聊書'],putBook:['把書放回'],goKitchen:['前往廚房','書看到一個段落，我去屋裡巡一圈。','室內巡視'],lookKitchen:['觀察廚房'],
+  goToilet:['前往廁所','廚房看過了，沒有異狀。','廚房正常'],lookToilet:['觀察廁所'],goHost:['上樓','廁所看過了，沒有異狀。','廁所正常'],lookHost:['觀察主機室'],goBalcony:['前往陽台','主機室看過了，沒有異狀。','主機正常'],lookBalcony:['觀察陽台'],stop:['停下等候','前面有人，我先停下來等。','停下等人']};
 function deskLive(scene,M){
   const W2=1024,H2=576,cv=document.createElement('canvas');cv.width=W2;cv.height=H2;const g=cv.getContext('2d'),fnt=(s,w=400)=>g.font=`${w} ${s}px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif`;
   const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8;
@@ -41,12 +43,12 @@ function deskLive(scene,M){
   let busy=0,ro=null,st=null,key='',held=0,lt=0,toast=null;const log=[];
   // 每一幀都記錄事件，人不在二樓時也不會漏掉
   function watch(){st=ro.status();const now=ro.S.t,dt=now-lt;lt=now;held=st.stop?held+dt:0;
-    const push=k=>{const m=RBMSG[k],s=k=='swept'?`門口掃好了，掃走 ${st.left} 片落葉。`:k=='tidied'?(st.books?`書架整理好了，排好 ${st.books} 本書。`:'書架很整齊，今天不用整理。'):m[1];if(!s)return;log.unshift({t:now,s:m[2]});log.length=min(log.length,3);toast={s,t:now,at:null}};
-    if(st.stop){if(held>1&&held-dt<=1)push('stop')}else if(st.k!=key){if(key)push(st.k);key=st.k}}
+    const push=k=>{const m=RBMSG[k],s=k=='swept'?`門口掃好了，掃走 ${st.left} 片落葉。`:k=='tidied'?(st.books?`書架整理好了，排好 ${st.books} 本書。`:'書架很整齊，今天不用整理。'):k=='goIn'?(st.why=='rain'?'下雨了，我先進屋陪你。':'天黑了，我進屋陪你。'):m[1];if(!s)return;log.unshift({t:now,s:m[2]});log.length=min(log.length,3);toast={s,t:now,at:null}};
+    if(st.stop){if(held>1&&held-dt<=1)push('stop')}else if(st.k!=key){if(key&&key!='talk'&&!(/^go(In|Out)$/.test(st.k)&&/^(drop|pick|hang|put)(Broom|Can)/.test(key)))push(st.k);key=st.k}}
   // 左欄：狀態、圈數、電量、最近三則紀錄
   function side(){if(!st)return;const now=ro.S.t,on=held>1,c=on?'#e8c069':'#c6e27c';g.fillStyle='#2b3f34';g.fillRect(16,264,174,2);
     fnt(16);tx('管家機器人',24,288,'#8fa08e');g.globalAlpha=.55+.45*sin(now*3);rr2(172,283,10,10,5,c);g.globalAlpha=1;
-    fnt(24,700);tx(RBMSG[on?'stop':st.k][0],24,320,'#f1f6ea');fnt(17);tx(st.k=='charge'?'充飽後開始第 1 圈':`第 ${st.lap} 圈，共 4 圈`,24,350,'#a5b3a2');
+    fnt(24,700);tx(RBMSG[on?'stop':st.k][0],24,320,'#f1f6ea');fnt(17);tx(st.mode=='in'?st.k=='goOut'?'恢復室外模式':'室內陪伴模式':st.k=='charge'?'充飽後開始第 1 圈':`第 ${st.lap} 圈，共 4 圈`,24,350,'#a5b3a2');
     const b=Math.round(st.bat);rr2(24,370,112,10,5,'#2b3f34');rr2(24,370,1.12*b,10,5,st.k=='charge'?'#e8c069':'#c6e27c');g.textAlign='right';fnt(16);tx(b+'%',184,375,'#c0d0bc');g.textAlign='left';
     log.forEach((l,i)=>{const y=410+i*31,a=floor((now-l.t)/60);fnt(17);tx(l.s,24,y,i?'#a5b3a2':'#e9f0e2');g.textAlign='right';fnt(15);tx(a?a+' 分前':'剛剛',188,y,'#8fa08e');g.textAlign='left'})}
   // 右上角推播：滑入，停留約七秒後收回
