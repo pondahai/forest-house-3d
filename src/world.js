@@ -105,6 +105,19 @@ function rail(x0,z0,x1,z1,y){const L=hypot(x1-x0,z1-z0),n=max(1,Math.round(L/1.1
   for(const[h,r]of[[1.02,.02],[.8,.007],[.6,.007],[.4,.007],[.2,.007]])ax?metal.box(lo-.016,hi+.016,y+h-r,y+h+r,z0-r,z0+r,1):metal.box(x0-r,x0+r,y+h-r,y+h+r,l2-.016,g2+.016,1);
   col(lo-.04,hi+.04,y,y+1.2,l2-.04,g2+.04)}
 
+// 一樓書架上可以被機器人整理的書。每本有「歸位」與「凌亂」兩種姿態：平躺在別的書上、歪倒、凸出來
+const SHELF_AT=[-2.1,-3.0],BOOKS=[];
+function pickBooks(L,x1,z0,z1){
+  const e=(b,k)=>{const n=L.filter(o=>o!=b&&o.i==b.i&&(k>0?o.a>=b.a:o.a<b.a)).map(o=>k>0?o.a-b.a-b.w:b.a-o.a-o.w);return min(...n,k>0?z1-.03-b.a-b.w:b.a-z0-.03)},used=new Set;
+  SHELF_AT.forEach((st,s)=>{const sh=V(-.94,1.3,st+.214),tiers=new Set;
+    for(const type of['flat','lean','out']){let best=null;for(const b of L){if(used.has(b)||b.i<2||b.i>4||tiers.has(b.i)||b.w<.02||b.w>.038)continue;
+        const x=x1-.02-b.d,z=b.a+b.w/2,y=b.y+b.h/2,g=clamp(sh.y-y,-b.h/2+.055,b.h/2-.055),D=hypot(x-sh.x,y+g-sh.y,z-sh.z);if(D>.54)continue;let m=null;
+        if(type=='flat'){for(let q=-10;q<=10&&!m;q++){const c=z+q*.02,a0=c-b.h/2,a1=c+b.h/2,un=L.filter(o=>o!=b&&o.i==b.i&&o.a<a1&&o.a+o.w>a0),t=max(0,...un.map(o=>o.h)),cov=un.reduce((v,o)=>v+min(a1,o.a+o.w)-max(a0,o.a),0)/b.h;if(cov>.75&&un.every(o=>t-o.h<.09)&&t+b.w<.33&&a0>z0+.04&&a1<z1-.04&&abs(c-sh.z)<.2)m={p:V(x-.02,b.y+t+b.w/2,c),r:-PI/2}}}
+        else if(type=='lean'){for(const k of[1,-1]){const G=e(b,k);if(G<.05||m)continue;const t=min(.42,Math.asin(min(1,G*.94/b.h))),cy=-b.h/2*cos(t)-b.w/2*sin(t),cz=-b.h/2*sin(t)+b.w/2*cos(t);m={p:V(x,b.y-cy,z+k*(b.w/2-cz)),r:k*t}}}
+        else m={p:V(x-.085,y,z),r:0};
+        if(m&&(!best||D<best.D))best={D,b,g,s,m,type,n:{p:V(x,y,z),r:0}}}
+      if(best){used.add(best.b);tiers.add(best.b.i);BOOKS.push(best)}}});
+  return used}
 function buildHouse(){
   seed(5);
   // 結構
@@ -143,10 +156,11 @@ function buildHouse(){
   SURF.push({x0:-5.62,x1:-1.4,z0:-6.55,z1:-5.5,k:'w',f:x=>clamp((-1.4-x)/4.2)*F});
   col(-5.6,-2.0,.6,2.9,-5.56,-5.5);rail(-5.55,-5.5,-2.35,-5.5,F);rail(-2.35,-5.5,-2.35,-6.5,F);
   // 一樓家具：書架、沙發、吊燈
-  const W1=[.95,.9,.82],sh=(x0,x1,z0,z1,y0,y1,n)=>{if(x1-x0>z1-z0){wood.box(x0,x0+.03,y0,y1,z0,z1,1.5,W1);wood.box(x1-.03,x1,y0,y1,z0,z1,1.5,W1);wood.box(x0,x1,y0,y1,z0,z0+.012,1.5,W1)}else{wood.box(x0,x1,y0,y1,z0,z0+.03,1.5,W1);wood.box(x0,x1,y0,y1,z1-.03,z1,1.5,W1);wood.box(x1-.012,x1,y0,y1,z0,z1,1.5,W1)}for(let i=0;i<=n;i++){const y=lerp(y0,y1-.03,i/n);wood.box(x0,x1,y,y+.03,z0,z1,1.5,W1)}
-    const ax=x1-x0>z1-z0;for(let i=0;i<n;i++){let a=(ax?x0:z0)+.05;const e=(ax?x1:z1)-.05,y=lerp(y0,y1-.03,i/n)+.03;while(a<e-.05){if(R()<.16){a+=rr(.08,.3);continue}const w=rr(.018,.045),h=rr(.17,.27),d=rr(.13,.19),c=[[.5,.47,.4],[.05,.06,.065],[.25,.06,.035],[.035,.09,.11],[.45,.35,.2],[.1,.14,.07]][floor(R()*6)];ax?fabric.box(a,a+w,y,y+h,z0+.02,z0+.02+d,1,c):fabric.box(x1-.02-d,x1-.02,y,y+h,a,a+w,1,c);a+=w+.002}}
+  const W1=[.95,.9,.82],sh=(x0,x1,z0,z1,y0,y1,n,pick)=>{const L=[];if(x1-x0>z1-z0){wood.box(x0,x0+.03,y0,y1,z0,z1,1.5,W1);wood.box(x1-.03,x1,y0,y1,z0,z1,1.5,W1);wood.box(x0,x1,y0,y1,z0,z0+.012,1.5,W1)}else{wood.box(x0,x1,y0,y1,z0,z0+.03,1.5,W1);wood.box(x0,x1,y0,y1,z1-.03,z1,1.5,W1);wood.box(x1-.012,x1,y0,y1,z0,z1,1.5,W1)}for(let i=0;i<=n;i++){const y=lerp(y0,y1-.03,i/n);wood.box(x0,x1,y,y+.03,z0,z1,1.5,W1)}
+    const ax=x1-x0>z1-z0;for(let i=0;i<n;i++){let a=(ax?x0:z0)+.05;const e=(ax?x1:z1)-.05,y=lerp(y0,y1-.03,i/n)+.03;while(a<e-.05){if(R()<.16){a+=rr(.08,.3);continue}const w=rr(.018,.045),h=rr(.17,.27),d=rr(.13,.19),c=[[.5,.47,.4],[.05,.06,.065],[.25,.06,.035],[.035,.09,.11],[.45,.35,.2],[.1,.14,.07]][floor(R()*6)];ax?fabric.box(a,a+w,y,y+h,z0+.02,z0+.02+d,1,c):L.push({i,a,w,h,d,y,c});a+=w+.002}}
+    const loose=pick?pickBooks(L,x1,z0,z1):new Set;for(const b of L)if(!loose.has(b))fabric.box(x1-.02-b.d,x1-.02,b.y,b.y+b.h,b.a,b.a+b.w,1,b.c);
     col(x0,x1,y0,y1,z0,z1)};
-  sh(-.68,-.36,-3.6,-1.5,0,2.3,6);
+  sh(-.68,-.36,-3.6,-1.5,0,2.3,6,true);
   fabric.box(-3.9,-2.2,.1,.4,-5.35,-4.55,1,[.17,.18,.165]);fabric.box(-3.9,-2.2,.4,.78,-5.35,-5.13,1,[.16,.17,.155]);fabric.box(-3.9,-3.7,.4,.58,-5.35,-4.55,1,[.16,.17,.155]);fabric.box(-2.4,-2.2,.4,.58,-5.35,-4.55,1,[.16,.17,.155]);col(-3.95,-2.15,0,.8,-5.4,-4.5);for(const x of[-3.38,-2.72])seat(x,0,-4.82,.4,PI,.75,true);
   metal.box(-5.355,-5.345,1.95,2.94,-1.505,-1.495,1);metal.tube([V(-5.35,1.75,-1.5),V(-5.35,1.92,-1.5),V(-5.35,1.97,-1.5)],[.2,.07,.02],16);
   // 二樓：床、書架、書桌

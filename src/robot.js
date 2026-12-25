@@ -100,6 +100,11 @@ function robotLive(scene,ground){
   const HUNG={p:V(-4.525,.08,-8.76),q:new T.Quaternion},SHELF={p:V(-3.53,1.1,-7.72),q:new T.Quaternion().setFromAxisAngle(V(0,1,0),PI)};
   const dockL=new T.MeshBasicMaterial({color:new T.Color(.5,1.3,.7)}),dl=new T.Mesh(new T.BoxGeometry(.004,.012,.16),dockL);dl.position.set(-3.482,1.5,-8.5);scene.add(dl);
 
+  // ---- 書架上可以整理的書：原點在書背中央，書身朝 +x ----
+  const bookM=patch(new T.MeshStandardMaterial({vertexColors:true,roughness:.95,envMapIntensity:.3}),{}),TB=4.6,RX=r=>new T.Quaternion().setFromAxisAngle(V(1,0,0),r);
+  for(const b of BOOKS){const{w,h,d,c}=b.b,g=new GB().box(0,d,-h/2,h/2,-w/2,w/2,1,c);g.box(.004,d+.001,h/2,h/2+.0008,-w/2+.003,w/2-.003,1,[.62,.58,.48]);b.o=new T.Mesh(g.geo(),bookM);b.o.receiveShadow=true;scene.add(b.o);
+    for(const k of['m','n'])b[k].q=RX(b[k].r);const X=-.59-d;b.n.p.x+=0;b.out={p:V(X,b.m.p.y,b.m.p.z),q:b.m.q};b.al={p:V(X,b.n.p.y,b.n.p.z),q:b.n.q};b.off={p:b.n.p.clone().add(V(-.13,0,0)),q:b.n.q}}
+  const setBook=(b,s)=>{b.o.position.copy(s.p);b.o.quaternion.copy(s.q)};
   // ---- 行程表：把走路、原地轉身、倒退、停留接成一條路線，每段長度都是半步的整數倍 ----
   const HS=RB.CYC/2,O=.06*RB.CYC,RP=.34,DS=.02,tb={x:[],z:[],a:[],w:[],f:[]},ST=[];
   const cur={x:-3.62,z:-8.5,a:-PI/2};
@@ -118,7 +123,10 @@ function robotLive(scene,ground){
   face(-PI/2);act('takeBroom',2.8);face(-PI);walk([...OUT,[-1.1,4.0],[-.4,3.1],[-.35,2.2],[-.35,.35]]);face(0);walk([[-.35,1.75]],1);walk([[-1.3,.35]]);face(0);walk([[-1.3,1.75]],1);walk([[-1.15,2.7],[-.5,3.4],[.5,3.3],...HOME,C1]);
   // 掛回掃把、換花灑；第三圈：澆門口盆栽，回去充電
   face(-PI/2);act('hangBroom',2.8);walk([C2]);face(PI/2);act('takeCan',2.8);face(PI);walk([[-4,-8.5],...OUT,[-1.1,4.0],[-.6,3.0],[-.75,2.0],[-1.25,1.25],[-1.8,.98]]);face(-1.0);act('pourA',5.2);face(-2.25);act('pourB',8.4);walk([[-.9,1.5],[-.2,2.5],[.6,3.1],...HOME,C2]);
-  face(PI/2);act('putCan',2.8);face(PI);walk([C1]);face(1.5*PI);back(-3.62,-8.5);
+  face(PI/2);act('putCan',2.8);
+  // 第四圈：進屋整理一樓書架，回去充電
+  face(PI);walk([[-4,-8.5],...OUT,[-1.1,4.0],[-.6,3.0],[-.8,1.8],[-1.13,.3],[-1.15,-.9],[-1.1,-1.6],[-1.04,SHELF_AT[0]]]);face(PI/2);act('tidyA',1);face(PI);walk([[-1.04,SHELF_AT[1]]]);face(PI/2);act('tidyB',1);
+  face(0);walk([[-1.12,-1.9],[-1.15,-.9],[-1.13,.3],[-.8,1.8],[-.2,2.8],[.6,3.2],...HOME,C1]);face(1.5*PI);back(-3.62,-8.5);
 
   const NS=tb.x.length,LEN=NS*DS;
   const idx=(s,f)=>{const q=(((s-O)/LEN)%1+1)%1*NS,i=floor(q)%NS;return f(i,(i+1)%NS,q-floor(q))},A1=k=>s=>idx(s,(a,b,t)=>lerp(tb[k][a],tb[k][b],t));
@@ -133,7 +141,8 @@ function robotLive(scene,ground){
   const aim=(o,a,b,f)=>{_y.copy(a).sub(b).normalize();_z.copy(f).addScaledVector(_y,-f.dot(_y)).normalize();_x.crossVectors(_y,_z);_m.makeBasis(_x,_y,_z);o.quaternion.setFromRotationMatrix(_m);o.position.copy(a)};
   const basis=(x,y,z)=>new T.Quaternion().setFromRotationMatrix(_m.makeBasis(x,y,z)),orth=(v,n)=>v.clone().addScaledVector(n,-v.dot(n)).normalize();
   const cap=(i,a,b,r)=>{U.uRb.value[i*2].set(a.x,a.y,a.z,r);U.uRb.value[i*2+1].set(b.x,b.y,b.z,0)};
-  const S={s:0,v:0,t:0,look:0,nod:0,stop:false,pause:false,k:0,lap:0,act:null,at:0,arm:0,arm2:0,broom:0,sweep:0,can:0,pour:0,lean:0,want:0,wn:.1,gait:0,bt:-1,sfx:[]};
+  const S={s:0,v:0,t:0,look:0,nod:0,stop:false,pause:false,k:0,lap:0,act:null,at:0,arm:0,arm2:0,broom:0,sweep:0,can:0,pour:0,lean:0,want:0,wn:.1,gait:0,bt:-1,sfx:[],messy:true,fixed:0,hp:null,grip:false,lt:0};
+  const mess=m=>{S.messy=m;for(const b of BOOKS)setBook(b,m?b.m:b.n)};mess(!reduce);
   const eul=(x,y,z)=>new T.Quaternion().setFromEuler(new T.Euler(x,y,z)),UP=V(0,1,0);
   // 握住 P 點、沿 ax 方向的握把；w 是從擺臂過渡到握持的比例
   function reach(a,P,ax,w,F,Lf){const Sh=a.up.getWorldPosition(V(0,0,0)),tq=torso.getWorldQuaternion(new T.Quaternion),z=ax.clone().normalize(),y=orth(P.clone().sub(Sh),z).negate(),x=y.clone().cross(z);
@@ -174,7 +183,8 @@ function robotLive(scene,ground){
       if(S.pour>.001){const t=pourAt(),sh=arms[1].up.getWorldPosition(V(0,0,0)),d=V(t.x-sh.x,0,t.z-sh.z),r=d.length();d.normalize();const l=UP.clone().cross(d),tl=S.tilt,rz=ROSE.y*sin(tl)+ROSE.z*cos(tl),ry=ROSE.y*cos(tl)-ROSE.z*sin(tl),gy=clamp(t.y+.36-ry,.95,1.2),mx=sqrt(max(.02,.485**2-(gy+.066-sh.y)**2)),f=min(r-rz-.1,mx);
         w={p:V(sh.x+d.x*f,gy,sh.z+d.z*f),q:basis(l,UP,d).multiply(eul(tl,0,0))}}
       const m=mixP(SHELF,mixP(c,w,S.pour),S.can);can.position.copy(m.p);can.quaternion.copy(m.q);if(S.tool=='can')reach(arms[1],m.p,V(0,0,1).applyQuaternion(m.q),S.arm,F,Lf)}
-    for(const a of arms){const g=(a.k<0?S.arm:S.sweep)>.55;a.fist.visible=g;a.open.visible=!g}
+    if(S.tool=='book'&&S.hp)reach(arms[1],S.hp.p,UP.clone().applyQuaternion(S.hp.q),S.arm,F,Lf);
+    for(const a of arms){const g=S.tool=='book'?a.k<0&&S.grip:(a.k<0?S.arm:S.sweep)>.55;a.fist.visible=g;a.open.visible=!g}
     // 影子用的膠囊
     all.updateMatrixWorld(true);can.updateMatrixWorld(true);broom.updateMatrixWorld(true);const W=(o,x,y,z)=>V(x,y,z).applyMatrix4(o.matrixWorld);let i=0;
     cap(i++,W(torso,0,.16,0),W(torso,0,.3,0),.122);cap(i++,W(hip,0,-.01,0),W(hip,0,.17,0),.092);cap(i++,W(head,0,.085,0),W(head,0,.15,0),.082);
@@ -222,21 +232,29 @@ function robotLive(scene,ground){
 
   const gaze=(p,d)=>{const h=head.getWorldPosition(V(0,0,0)),yaw=yawAt(S.s);S.want=clamp(angMix(0,atan2(p.x-h.x,p.z-h.z)-yaw,1),-1.2,1.2);S.wn=clamp(-atan2(p.y-h.y-.1,max(.3,hypot(p.x-h.x,p.z-h.z))),-.5,d||.6)};
   const to=(k,v,r,dt)=>S[k]+=clamp(v-S[k],-dt*r,dt*r);
+  // 整理一本書：伸手、握住書背、抽出、扶正、推回原位、放手
+  function tidy(t,s){const L=BOOKS.filter(b=>b.s==s),i=min(L.length-1,floor(t/TB)),b=L[i],u=t-i*TB,pr=L[i-1],end=L.length*TB;S.tool='book';
+    const ks=[[0,pr?pr.off:b.out],[1.1,b.m],[1.35,b.m],[2.1,b.out],[2.9,b.al],[3.7,b.n],[3.95,b.n],[4.5,b.off],[9,b.off]];let j=0;while(j<ks.length-2&&u>=ks[j+1][0])j++;
+    const gr=k=>pr&&!j&&k==0?pr.g:b.g,e=ss(0,1,(u-ks[j][0])/(ks[j+1][0]-ks[j][0])),c=mixP(ks[j][1],ks[j+1][1],e),g=lerp(gr(0),b.g,e);if(u>=1.2)setBook(b,u<3.7?c:b.n);
+    S.hp={p:c.p.clone().add(V(.008,g,0).applyQuaternion(c.q)),q:c.q};S.grip=u>1.15&&u<3.85;S.arm=min(ss(0,1,t),1-ss(end-.6,end+.3,t));gaze(c.p,.5);
+    if(u>=3.6&&S.lt<3.6&&S.lt>0){S.fixed++;S.sfx.push(['b',X(S.s),Z(S.s),1])}S.lt=u;const far=b.n.p.y+b.g<1.05?.3:.2;return lerp(.1,far,j==0?e:j<3?1-.5*(j==2?e:0):j<5?lerp(.5,1,ss(2.1,3.7,u)):1-e*.6)}
   function tick(dt,P){
+    if(!reduce&&!S.messy&&S.k>0&&S.k<8&&!(P.x>-7.5&&P.x<.6&&P.z>-7&&P.z<4&&P.y<2.2&&P.y>-1))mess(true); // 沒人在附近時，書又被翻亂了
     if(reduce||S.pause){pose(P);return}
     S.t+=dt;const n=ST[S.k],a=S.act,s0=S.s;let lean=0;S.want=clamp(angMix(0,yawAt(S.s+1.1)-yawAt(S.s),1),-.5,.5)+.3*sin(S.t*.43)*ss(.2,.9,sin(S.t*.17+1));S.wn=.1+.04*sin(S.t*.6);
     if(a){S.at+=dt;const t=S.at;S.stop=false;
       if(a.n=='takeBroom'||a.n=='takeCan'){const k=a.n=='takeCan'?'can':'broom';S.tool=k;S.arm=ss(.1,1.1,t);S[k]=ss(1.2,2.6,t);lean=.16*(1-S[k]);gaze(k=='can'?SHELF.p:V(HUNG.p.x,1.1,HUNG.p.z))}
       else if(a.n=='hangBroom'||a.n=='putCan'){const k=a.n=='putCan'?'can':'broom';S[k]=1-ss(.1,1.5,t);S.arm=1-ss(1.6,2.6,t);lean=.16*ss(0,1,t)*(1-ss(1.6,2.4,t));gaze(k=='can'?SHELF.p:V(HUNG.p.x,1.1,HUNG.p.z))}
       else if(a.n=='pourA'||a.n=='pourB'){const e=min(ss(.1,1.3,t),1-ss(a.T-1.2,a.T-.05,t));S.pour=e;S.tilt=CT*min(ss(1.1,1.8,t),1-ss(a.T-1.9,a.T-1.3,t));lean=(a.n=='pourB'?lerp(.42,.12,ss(3.5,4.9,t)):.16)*e;gaze(pourAt(),.75)}
+      else if(a.n=='tidyA'||a.n=='tidyB'){if(S.messy)lean=tidy(t,a.n=='tidyB'?1:0);else gaze(V(-.5,1.3+.35*sin(t*2),Z(S.s)+.3*cos(t*1.3)),.5)}
       else if(a.n=='charge'){S.want=0;S.wn=.24*min(ss(0,1.2,t),1-ss(a.T-1.4,a.T-.2,t))}
-      if(a.n=='fly'?S.bt<0||S.bt>12.6:t>=a.T){if(a.n=='hangBroom'||a.n=='putCan')S.tool=null;S.pour=0;S.act=null;S.k++;if(S.k==ST.length){S.k=0;S.lap++}}}
+      if(a.n=='fly'?S.bt<0||S.bt>12.6:t>=a.T){if(a.n=='tidyB')S.messy=false;if(a.n!='fly'&&a.n!='charge'&&!/^(take|pour)/.test(a.n)){S.tool=null;S.arm=0}S.pour=0;S.act=null;S.k++;if(S.k==ST.length){S.k=0;S.lap++}}}
     else{
       const ts=n.s+S.lap*LEN,left=ts-S.s,[x,z]=xz(S.s),yw=yawAt(S.s),dx=P.x-x,dz=P.z-z,r=hypot(dx,dz),f=dx*sin(yw)+dz*cos(yw),sd=abs(dx*cos(yw)-dz*sin(yw)),lim=S.stop?1.6:1.25,b=!P.fly&&abs(P.y-lev(S.s))<1.2&&f>-.25&&r<lim&&sd<(S.stop?.75:.6);
       if(b&&!S.stop)S.v=min(S.v,.5);S.stop=b;
       // 前方有人就停：煞在雙腳著地的瞬間，不會單腳懸空
       if(b){const u=min(left,Math.ceil((S.s-O)/HS-1e-4)*HS+O-S.s),v=min(S.v,max(.05,u*4.5));S.v=v;S.s+=min(u,v*dt);if(u<.002)S.v=0;gaze(V(P.x,P.y+1.6,P.z))}
-      else{const vm=min(flagAt(S.s)?.34:RB.V,sqrt(1.6*left)+.03);S.v+=clamp(vm-S.v,-dt*1.6,dt*.8);S.s+=min(left,S.v*dt);if(left-S.v*dt<.002){S.s=ts;S.v=0;S.act=n;S.at=0;if(n.n=='hangBroom')clearLeaves()}}
+      else{const vm=min(flagAt(S.s)?.34:RB.V,sqrt(1.6*left)+.03);S.v+=clamp(vm-S.v,-dt*1.6,dt*.8);S.s+=min(left,S.v*dt);if(left-S.v*dt<.002){S.s=ts;S.v=0;S.act=n;S.at=0;S.lt=0;if(n.n=='tidyA')S.fixed=0;if(/^tidy/.test(n.n))n.T=S.messy?BOOKS.filter(b=>b.s==(n.n=='tidyB'?1:0)).length*TB+.4:3;if(n.n=='hangBroom')clearLeaves()}}
       if(n.n=='fly'&&left<3.4&&S.bt<0)S.bt=0}
     to('sweep',flagAt(S.s)&&!S.stop?1:0,1.5,dt);if(S.sweep>.5&&S.tip){gaze(S.tip,.75);lean=.2*S.sweep}
     fly(dt);if(S.bt>1.2&&S.bt<13.2&&n.n=='fly'&&!S.stop)gaze(bfly.position);
@@ -250,7 +268,7 @@ function robotLive(scene,ground){
     const hx=X(S.s),hz=Z(S.s);if(floor((S.s-O)/HS)!=floor((s0-O)/HS)&&S.v>.1)S.sfx.push(['r',hx,hz,.5]);const sg=Math.sign(cos(S.t*2*PI/1.7));if(S.sweep>.8&&sg!=S.sg)S.sfx.push(['s',hx,hz,1]);S.sg=sg;if(wet&&(S.wt=(S.wt||0)-dt)<0){S.wt=.1;S.sfx.push(['h',hx,hz,1])}}
   // 目前狀態：給二樓電腦的狀態面板讀取。k 是動作代號，lap 是第幾圈，bat 是模擬電量
   const status=()=>{const a=S.act?.n,k=S.k,p=(((S.s-ST[0].s)/LEN)%1+1)%1,low=62,sw=k==3&&!a;if(S.sweep>.5)S.swept=1;else if(k!=3)S.swept=0;
-    return{k:a||(sw?(S.sweep>.5||flagAt(S.s)?'sweep':!S.swept?'goSweep':Z(S.s)<2.4&&Z(S.s)>.2&&X(S.s)<.2?'sweep':'swept'):['goHome','patrol','patrol2','','toCan','goPour','pourA','poured'][k]),
-      lap:k<2||k==2&&!a?(k==0&&!a?3:1):k==2||k==3?2:3,stop:S.stop,bat:a=='charge'?lerp(low,100,clamp(S.at/S.act.T)):100-(100-low)*p,left:LV.filter(l=>l.st==2&&l.sw&&l.p.z>2.4).length}};
+    return{k:/^tidy/.test(a)?'tidy':a||(sw?(S.sweep>.5||flagAt(S.s)?'sweep':!S.swept?'goSweep':Z(S.s)<2.4&&Z(S.s)>.2&&X(S.s)<.2?'sweep':'swept'):['tidied','patrol','patrol2','','toCan','goPour','pourA','poured','goShelf','tidy'][k]),
+      lap:k>7||k==0&&!a?4:k<2||k==2&&!a?1:k<4?2:3,books:S.fixed,stop:S.stop,bat:a=='charge'?lerp(low,100,clamp(S.at/S.act.T)):100-(100-low)*p,left:LV.filter(l=>l.st==2&&l.sw&&l.p.z>2.4).length}};
   S.tilt=0;S.s=ST[0].s;S.act=ST[0];S.at=ST[0].T-4;leaves(0);water(0);pose(null); // 一開始在屋後收納室充電，開場的照片視角維持原構圖
-  return{S,ST,LEN,RB,LV,all,hip,torso,head,legs,arms,broom,can,bfly,xz,yawAt,lev,pose,tick,flagAt,status}}
+  return{S,ST,LEN,mess,RB,LV,all,hip,torso,head,legs,arms,broom,can,bfly,xz,yawAt,lev,pose,tick,flagAt,status}}

@@ -4015,6 +4015,19 @@ function rail(x0,z0,x1,z1,y){const L=hypot(x1-x0,z1-z0),n=max(1,Math.round(L/1.1
   for(const[h,r]of[[1.02,.02],[.8,.007],[.6,.007],[.4,.007],[.2,.007]])ax?metal.box(lo-.016,hi+.016,y+h-r,y+h+r,z0-r,z0+r,1):metal.box(x0-r,x0+r,y+h-r,y+h+r,l2-.016,g2+.016,1);
   col(lo-.04,hi+.04,y,y+1.2,l2-.04,g2+.04)}
 
+// 一樓書架上可以被機器人整理的書。每本有「歸位」與「凌亂」兩種姿態：平躺在別的書上、歪倒、凸出來
+const SHELF_AT=[-2.1,-3.0],BOOKS=[];
+function pickBooks(L,x1,z0,z1){
+  const e=(b,k)=>{const n=L.filter(o=>o!=b&&o.i==b.i&&(k>0?o.a>=b.a:o.a<b.a)).map(o=>k>0?o.a-b.a-b.w:b.a-o.a-o.w);return min(...n,k>0?z1-.03-b.a-b.w:b.a-z0-.03)},used=new Set;
+  SHELF_AT.forEach((st,s)=>{const sh=V(-.94,1.3,st+.214),tiers=new Set;
+    for(const type of['flat','lean','out']){let best=null;for(const b of L){if(used.has(b)||b.i<2||b.i>4||tiers.has(b.i)||b.w<.02||b.w>.038)continue;
+        const x=x1-.02-b.d,z=b.a+b.w/2,y=b.y+b.h/2,g=clamp(sh.y-y,-b.h/2+.055,b.h/2-.055),D=hypot(x-sh.x,y+g-sh.y,z-sh.z);if(D>.54)continue;let m=null;
+        if(type=='flat'){for(let q=-10;q<=10&&!m;q++){const c=z+q*.02,a0=c-b.h/2,a1=c+b.h/2,un=L.filter(o=>o!=b&&o.i==b.i&&o.a<a1&&o.a+o.w>a0),t=max(0,...un.map(o=>o.h)),cov=un.reduce((v,o)=>v+min(a1,o.a+o.w)-max(a0,o.a),0)/b.h;if(cov>.75&&un.every(o=>t-o.h<.09)&&t+b.w<.33&&a0>z0+.04&&a1<z1-.04&&abs(c-sh.z)<.2)m={p:V(x-.02,b.y+t+b.w/2,c),r:-PI/2}}}
+        else if(type=='lean'){for(const k of[1,-1]){const G=e(b,k);if(G<.05||m)continue;const t=min(.42,Math.asin(min(1,G*.94/b.h))),cy=-b.h/2*cos(t)-b.w/2*sin(t),cz=-b.h/2*sin(t)+b.w/2*cos(t);m={p:V(x,b.y-cy,z+k*(b.w/2-cz)),r:k*t}}}
+        else m={p:V(x-.085,y,z),r:0};
+        if(m&&(!best||D<best.D))best={D,b,g,s,m,type,n:{p:V(x,y,z),r:0}}}
+      if(best){used.add(best.b);tiers.add(best.b.i);BOOKS.push(best)}}});
+  return used}
 function buildHouse(){
   seed(5);
   // 結構
@@ -4053,10 +4066,11 @@ function buildHouse(){
   SURF.push({x0:-5.62,x1:-1.4,z0:-6.55,z1:-5.5,k:'w',f:x=>clamp((-1.4-x)/4.2)*F});
   col(-5.6,-2.0,.6,2.9,-5.56,-5.5);rail(-5.55,-5.5,-2.35,-5.5,F);rail(-2.35,-5.5,-2.35,-6.5,F);
   // 一樓家具：書架、沙發、吊燈
-  const W1=[.95,.9,.82],sh=(x0,x1,z0,z1,y0,y1,n)=>{if(x1-x0>z1-z0){wood.box(x0,x0+.03,y0,y1,z0,z1,1.5,W1);wood.box(x1-.03,x1,y0,y1,z0,z1,1.5,W1);wood.box(x0,x1,y0,y1,z0,z0+.012,1.5,W1)}else{wood.box(x0,x1,y0,y1,z0,z0+.03,1.5,W1);wood.box(x0,x1,y0,y1,z1-.03,z1,1.5,W1);wood.box(x1-.012,x1,y0,y1,z0,z1,1.5,W1)}for(let i=0;i<=n;i++){const y=lerp(y0,y1-.03,i/n);wood.box(x0,x1,y,y+.03,z0,z1,1.5,W1)}
-    const ax=x1-x0>z1-z0;for(let i=0;i<n;i++){let a=(ax?x0:z0)+.05;const e=(ax?x1:z1)-.05,y=lerp(y0,y1-.03,i/n)+.03;while(a<e-.05){if(R()<.16){a+=rr(.08,.3);continue}const w=rr(.018,.045),h=rr(.17,.27),d=rr(.13,.19),c=[[.5,.47,.4],[.05,.06,.065],[.25,.06,.035],[.035,.09,.11],[.45,.35,.2],[.1,.14,.07]][floor(R()*6)];ax?fabric.box(a,a+w,y,y+h,z0+.02,z0+.02+d,1,c):fabric.box(x1-.02-d,x1-.02,y,y+h,a,a+w,1,c);a+=w+.002}}
+  const W1=[.95,.9,.82],sh=(x0,x1,z0,z1,y0,y1,n,pick)=>{const L=[];if(x1-x0>z1-z0){wood.box(x0,x0+.03,y0,y1,z0,z1,1.5,W1);wood.box(x1-.03,x1,y0,y1,z0,z1,1.5,W1);wood.box(x0,x1,y0,y1,z0,z0+.012,1.5,W1)}else{wood.box(x0,x1,y0,y1,z0,z0+.03,1.5,W1);wood.box(x0,x1,y0,y1,z1-.03,z1,1.5,W1);wood.box(x1-.012,x1,y0,y1,z0,z1,1.5,W1)}for(let i=0;i<=n;i++){const y=lerp(y0,y1-.03,i/n);wood.box(x0,x1,y,y+.03,z0,z1,1.5,W1)}
+    const ax=x1-x0>z1-z0;for(let i=0;i<n;i++){let a=(ax?x0:z0)+.05;const e=(ax?x1:z1)-.05,y=lerp(y0,y1-.03,i/n)+.03;while(a<e-.05){if(R()<.16){a+=rr(.08,.3);continue}const w=rr(.018,.045),h=rr(.17,.27),d=rr(.13,.19),c=[[.5,.47,.4],[.05,.06,.065],[.25,.06,.035],[.035,.09,.11],[.45,.35,.2],[.1,.14,.07]][floor(R()*6)];ax?fabric.box(a,a+w,y,y+h,z0+.02,z0+.02+d,1,c):L.push({i,a,w,h,d,y,c});a+=w+.002}}
+    const loose=pick?pickBooks(L,x1,z0,z1):new Set;for(const b of L)if(!loose.has(b))fabric.box(x1-.02-b.d,x1-.02,b.y,b.y+b.h,b.a,b.a+b.w,1,b.c);
     col(x0,x1,y0,y1,z0,z1)};
-  sh(-.68,-.36,-3.6,-1.5,0,2.3,6);
+  sh(-.68,-.36,-3.6,-1.5,0,2.3,6,true);
   fabric.box(-3.9,-2.2,.1,.4,-5.35,-4.55,1,[.17,.18,.165]);fabric.box(-3.9,-2.2,.4,.78,-5.35,-5.13,1,[.16,.17,.155]);fabric.box(-3.9,-3.7,.4,.58,-5.35,-4.55,1,[.16,.17,.155]);fabric.box(-2.4,-2.2,.4,.58,-5.35,-4.55,1,[.16,.17,.155]);col(-3.95,-2.15,0,.8,-5.4,-4.5);for(const x of[-3.38,-2.72])seat(x,0,-4.82,.4,PI,.75,true);
   metal.box(-5.355,-5.345,1.95,2.94,-1.505,-1.495,1);metal.tube([V(-5.35,1.75,-1.5),V(-5.35,1.92,-1.5),V(-5.35,1.97,-1.5)],[.2,.07,.02],16);
   // 二樓：床、書架、書桌
@@ -4623,9 +4637,9 @@ const TALK=[
  {t:'朋友傍晚來訪',u:'傍晚有朋友來，山路好走嗎？',a:'我查一下天氣，也檢查步道燈。',s:[['查詢山區天氣','17:00 後起霧'],['檢查步道燈','8 盞正常，1 盞不亮'],['設定步道燈','提早到 16:30']],b:'五點後會起霧，建議四點半前上山。步道燈會提早亮，第 6 盞記得換燈泡。'},
  {t:'今天的鳥叫聲',u:'把今天的鳥叫聲整理成清單。',a:'好，我從清晨的錄音開始聽。',s:[['讀取屋外錄音','6 小時'],['辨識鳥種','找到 7 種'],['寫入觀察筆記','已存檔']],b:'今天錄到七種，最常出現的是五色鳥，清晨五點半最熱鬧。清單放進觀察筆記了。'}];
 // 管家機器人的狀態：[面板顯示, 推播全文, 紀錄短句]；後兩項留空就不推播
-const RBMSG={charge:['充電中','三圈都做完了，回來充電。','回來充電'],patrol:['巡邏中','充飽電了，開始第一圈巡邏。','開始巡邏'],fly:['看蝴蝶','門口飛來一隻蝴蝶，我停下來看看。','看見蝴蝶'],patrol2:['巡邏中'],
+const RBMSG={charge:['充電中','四圈都做完了，回來充電。','回來充電'],patrol:['巡邏中','充飽電了，開始第一圈巡邏。','開始巡邏'],fly:['看蝴蝶','門口飛來一隻蝴蝶，我停下來看看。','看見蝴蝶'],patrol2:['巡邏中'],
   takeBroom:['拿掃把','第一圈巡完，屋外一切正常。','巡邏完成'],goSweep:['前往門口'],sweep:['掃落葉','開始掃門口的落葉。','開始掃地'],swept:['收掃把','','掃完落葉'],hangBroom:['掛回掃把'],toCan:['去拿花灑'],takeCan:['拿花灑'],goPour:['前往澆花','拿好花灑，準備去門口澆花。','拿好花灑'],
-  pourA:['澆花','正在澆門口的三盆植物。','開始澆花'],pourB:['澆花'],poured:['收花灑','三盆植物都澆好了。','澆花完成'],putCan:['放回花灑'],goHome:['返回充電'],stop:['停下等候','前面有人，我先停下來等。','停下等人']};
+  pourA:['澆花','正在澆門口的三盆植物。','開始澆花'],pourB:['澆花'],poured:['收花灑','三盆植物都澆好了。','澆花完成'],putCan:['放回花灑'],goShelf:['前往書架','接下來進屋整理一樓的書架。','去整理書架'],tidy:['整理書架','我在書架前，先看看哪些書放歪了。','檢查書架'],tidied:['返回充電','','書架整理好'],stop:['停下等候','前面有人，我先停下來等。','停下等人']};
 function deskLive(scene,M){
   const W2=1024,H2=576,cv=document.createElement('canvas');cv.width=W2;cv.height=H2;const g=cv.getContext('2d'),fnt=(s,w=400)=>g.font=`${w} ${s}px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif`;
   const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8;
@@ -4637,12 +4651,12 @@ function deskLive(scene,M){
   let busy=0,ro=null,st=null,key='',held=0,lt=0,toast=null;const log=[];
   // 每一幀都記錄事件，人不在二樓時也不會漏掉
   function watch(){st=ro.status();const now=ro.S.t,dt=now-lt;lt=now;held=st.stop?held+dt:0;
-    const push=k=>{const m=RBMSG[k],s=k=='swept'?`門口掃好了，掃走 ${st.left} 片落葉。`:m[1];if(!s)return;log.unshift({t:now,s:m[2]});log.length=min(log.length,3);toast={s,t:now,at:null}};
+    const push=k=>{const m=RBMSG[k],s=k=='swept'?`門口掃好了，掃走 ${st.left} 片落葉。`:k=='tidied'?(st.books?`書架整理好了，排好 ${st.books} 本書。`:'書架很整齊，今天不用整理。'):m[1];if(!s)return;log.unshift({t:now,s:m[2]});log.length=min(log.length,3);toast={s,t:now,at:null}};
     if(st.stop){if(held>1&&held-dt<=1)push('stop')}else if(st.k!=key){if(key)push(st.k);key=st.k}}
   // 左欄：狀態、圈數、電量、最近三則紀錄
   function side(){if(!st)return;const now=ro.S.t,on=held>1,c=on?'#e8c069':'#c6e27c';g.fillStyle='#2b3f34';g.fillRect(16,264,174,2);
     fnt(16);tx('管家機器人',24,288,'#8fa08e');g.globalAlpha=.55+.45*sin(now*3);rr2(172,283,10,10,5,c);g.globalAlpha=1;
-    fnt(24,700);tx(RBMSG[on?'stop':st.k][0],24,320,'#f1f6ea');fnt(17);tx(st.k=='charge'?'充飽後開始第 1 圈':`第 ${st.lap} 圈，共 3 圈`,24,350,'#a5b3a2');
+    fnt(24,700);tx(RBMSG[on?'stop':st.k][0],24,320,'#f1f6ea');fnt(17);tx(st.k=='charge'?'充飽後開始第 1 圈':`第 ${st.lap} 圈，共 4 圈`,24,350,'#a5b3a2');
     const b=Math.round(st.bat);rr2(24,370,112,10,5,'#2b3f34');rr2(24,370,1.12*b,10,5,st.k=='charge'?'#e8c069':'#c6e27c');g.textAlign='right';fnt(16);tx(b+'%',184,375,'#c0d0bc');g.textAlign='left';
     log.forEach((l,i)=>{const y=410+i*31,a=floor((now-l.t)/60);fnt(17);tx(l.s,24,y,i?'#a5b3a2':'#e9f0e2');g.textAlign='right';fnt(15);tx(a?a+' 分前':'剛剛',188,y,'#8fa08e');g.textAlign='left'})}
   // 右上角推播：滑入，停留約七秒後收回
@@ -4898,6 +4912,11 @@ function robotLive(scene,ground){
   const HUNG={p:V(-4.525,.08,-8.76),q:new T.Quaternion},SHELF={p:V(-3.53,1.1,-7.72),q:new T.Quaternion().setFromAxisAngle(V(0,1,0),PI)};
   const dockL=new T.MeshBasicMaterial({color:new T.Color(.5,1.3,.7)}),dl=new T.Mesh(new T.BoxGeometry(.004,.012,.16),dockL);dl.position.set(-3.482,1.5,-8.5);scene.add(dl);
 
+  // ---- 書架上可以整理的書：原點在書背中央，書身朝 +x ----
+  const bookM=patch(new T.MeshStandardMaterial({vertexColors:true,roughness:.95,envMapIntensity:.3}),{}),TB=4.6,RX=r=>new T.Quaternion().setFromAxisAngle(V(1,0,0),r);
+  for(const b of BOOKS){const{w,h,d,c}=b.b,g=new GB().box(0,d,-h/2,h/2,-w/2,w/2,1,c);g.box(.004,d+.001,h/2,h/2+.0008,-w/2+.003,w/2-.003,1,[.62,.58,.48]);b.o=new T.Mesh(g.geo(),bookM);b.o.receiveShadow=true;scene.add(b.o);
+    for(const k of['m','n'])b[k].q=RX(b[k].r);const X=-.59-d;b.n.p.x+=0;b.out={p:V(X,b.m.p.y,b.m.p.z),q:b.m.q};b.al={p:V(X,b.n.p.y,b.n.p.z),q:b.n.q};b.off={p:b.n.p.clone().add(V(-.13,0,0)),q:b.n.q}}
+  const setBook=(b,s)=>{b.o.position.copy(s.p);b.o.quaternion.copy(s.q)};
   // ---- 行程表：把走路、原地轉身、倒退、停留接成一條路線，每段長度都是半步的整數倍 ----
   const HS=RB.CYC/2,O=.06*RB.CYC,RP=.34,DS=.02,tb={x:[],z:[],a:[],w:[],f:[]},ST=[];
   const cur={x:-3.62,z:-8.5,a:-PI/2};
@@ -4916,7 +4935,10 @@ function robotLive(scene,ground){
   face(-PI/2);act('takeBroom',2.8);face(-PI);walk([...OUT,[-1.1,4.0],[-.4,3.1],[-.35,2.2],[-.35,.35]]);face(0);walk([[-.35,1.75]],1);walk([[-1.3,.35]]);face(0);walk([[-1.3,1.75]],1);walk([[-1.15,2.7],[-.5,3.4],[.5,3.3],...HOME,C1]);
   // 掛回掃把、換花灑；第三圈：澆門口盆栽，回去充電
   face(-PI/2);act('hangBroom',2.8);walk([C2]);face(PI/2);act('takeCan',2.8);face(PI);walk([[-4,-8.5],...OUT,[-1.1,4.0],[-.6,3.0],[-.75,2.0],[-1.25,1.25],[-1.8,.98]]);face(-1.0);act('pourA',5.2);face(-2.25);act('pourB',8.4);walk([[-.9,1.5],[-.2,2.5],[.6,3.1],...HOME,C2]);
-  face(PI/2);act('putCan',2.8);face(PI);walk([C1]);face(1.5*PI);back(-3.62,-8.5);
+  face(PI/2);act('putCan',2.8);
+  // 第四圈：進屋整理一樓書架，回去充電
+  face(PI);walk([[-4,-8.5],...OUT,[-1.1,4.0],[-.6,3.0],[-.8,1.8],[-1.13,.3],[-1.15,-.9],[-1.1,-1.6],[-1.04,SHELF_AT[0]]]);face(PI/2);act('tidyA',1);face(PI);walk([[-1.04,SHELF_AT[1]]]);face(PI/2);act('tidyB',1);
+  face(0);walk([[-1.12,-1.9],[-1.15,-.9],[-1.13,.3],[-.8,1.8],[-.2,2.8],[.6,3.2],...HOME,C1]);face(1.5*PI);back(-3.62,-8.5);
 
   const NS=tb.x.length,LEN=NS*DS;
   const idx=(s,f)=>{const q=(((s-O)/LEN)%1+1)%1*NS,i=floor(q)%NS;return f(i,(i+1)%NS,q-floor(q))},A1=k=>s=>idx(s,(a,b,t)=>lerp(tb[k][a],tb[k][b],t));
@@ -4931,7 +4953,8 @@ function robotLive(scene,ground){
   const aim=(o,a,b,f)=>{_y.copy(a).sub(b).normalize();_z.copy(f).addScaledVector(_y,-f.dot(_y)).normalize();_x.crossVectors(_y,_z);_m.makeBasis(_x,_y,_z);o.quaternion.setFromRotationMatrix(_m);o.position.copy(a)};
   const basis=(x,y,z)=>new T.Quaternion().setFromRotationMatrix(_m.makeBasis(x,y,z)),orth=(v,n)=>v.clone().addScaledVector(n,-v.dot(n)).normalize();
   const cap=(i,a,b,r)=>{U.uRb.value[i*2].set(a.x,a.y,a.z,r);U.uRb.value[i*2+1].set(b.x,b.y,b.z,0)};
-  const S={s:0,v:0,t:0,look:0,nod:0,stop:false,pause:false,k:0,lap:0,act:null,at:0,arm:0,arm2:0,broom:0,sweep:0,can:0,pour:0,lean:0,want:0,wn:.1,gait:0,bt:-1,sfx:[]};
+  const S={s:0,v:0,t:0,look:0,nod:0,stop:false,pause:false,k:0,lap:0,act:null,at:0,arm:0,arm2:0,broom:0,sweep:0,can:0,pour:0,lean:0,want:0,wn:.1,gait:0,bt:-1,sfx:[],messy:true,fixed:0,hp:null,grip:false,lt:0};
+  const mess=m=>{S.messy=m;for(const b of BOOKS)setBook(b,m?b.m:b.n)};mess(!reduce);
   const eul=(x,y,z)=>new T.Quaternion().setFromEuler(new T.Euler(x,y,z)),UP=V(0,1,0);
   // 握住 P 點、沿 ax 方向的握把；w 是從擺臂過渡到握持的比例
   function reach(a,P,ax,w,F,Lf){const Sh=a.up.getWorldPosition(V(0,0,0)),tq=torso.getWorldQuaternion(new T.Quaternion),z=ax.clone().normalize(),y=orth(P.clone().sub(Sh),z).negate(),x=y.clone().cross(z);
@@ -4972,7 +4995,8 @@ function robotLive(scene,ground){
       if(S.pour>.001){const t=pourAt(),sh=arms[1].up.getWorldPosition(V(0,0,0)),d=V(t.x-sh.x,0,t.z-sh.z),r=d.length();d.normalize();const l=UP.clone().cross(d),tl=S.tilt,rz=ROSE.y*sin(tl)+ROSE.z*cos(tl),ry=ROSE.y*cos(tl)-ROSE.z*sin(tl),gy=clamp(t.y+.36-ry,.95,1.2),mx=sqrt(max(.02,.485**2-(gy+.066-sh.y)**2)),f=min(r-rz-.1,mx);
         w={p:V(sh.x+d.x*f,gy,sh.z+d.z*f),q:basis(l,UP,d).multiply(eul(tl,0,0))}}
       const m=mixP(SHELF,mixP(c,w,S.pour),S.can);can.position.copy(m.p);can.quaternion.copy(m.q);if(S.tool=='can')reach(arms[1],m.p,V(0,0,1).applyQuaternion(m.q),S.arm,F,Lf)}
-    for(const a of arms){const g=(a.k<0?S.arm:S.sweep)>.55;a.fist.visible=g;a.open.visible=!g}
+    if(S.tool=='book'&&S.hp)reach(arms[1],S.hp.p,UP.clone().applyQuaternion(S.hp.q),S.arm,F,Lf);
+    for(const a of arms){const g=S.tool=='book'?a.k<0&&S.grip:(a.k<0?S.arm:S.sweep)>.55;a.fist.visible=g;a.open.visible=!g}
     // 影子用的膠囊
     all.updateMatrixWorld(true);can.updateMatrixWorld(true);broom.updateMatrixWorld(true);const W=(o,x,y,z)=>V(x,y,z).applyMatrix4(o.matrixWorld);let i=0;
     cap(i++,W(torso,0,.16,0),W(torso,0,.3,0),.122);cap(i++,W(hip,0,-.01,0),W(hip,0,.17,0),.092);cap(i++,W(head,0,.085,0),W(head,0,.15,0),.082);
@@ -5020,21 +5044,29 @@ function robotLive(scene,ground){
 
   const gaze=(p,d)=>{const h=head.getWorldPosition(V(0,0,0)),yaw=yawAt(S.s);S.want=clamp(angMix(0,atan2(p.x-h.x,p.z-h.z)-yaw,1),-1.2,1.2);S.wn=clamp(-atan2(p.y-h.y-.1,max(.3,hypot(p.x-h.x,p.z-h.z))),-.5,d||.6)};
   const to=(k,v,r,dt)=>S[k]+=clamp(v-S[k],-dt*r,dt*r);
+  // 整理一本書：伸手、握住書背、抽出、扶正、推回原位、放手
+  function tidy(t,s){const L=BOOKS.filter(b=>b.s==s),i=min(L.length-1,floor(t/TB)),b=L[i],u=t-i*TB,pr=L[i-1],end=L.length*TB;S.tool='book';
+    const ks=[[0,pr?pr.off:b.out],[1.1,b.m],[1.35,b.m],[2.1,b.out],[2.9,b.al],[3.7,b.n],[3.95,b.n],[4.5,b.off],[9,b.off]];let j=0;while(j<ks.length-2&&u>=ks[j+1][0])j++;
+    const gr=k=>pr&&!j&&k==0?pr.g:b.g,e=ss(0,1,(u-ks[j][0])/(ks[j+1][0]-ks[j][0])),c=mixP(ks[j][1],ks[j+1][1],e),g=lerp(gr(0),b.g,e);if(u>=1.2)setBook(b,u<3.7?c:b.n);
+    S.hp={p:c.p.clone().add(V(.008,g,0).applyQuaternion(c.q)),q:c.q};S.grip=u>1.15&&u<3.85;S.arm=min(ss(0,1,t),1-ss(end-.6,end+.3,t));gaze(c.p,.5);
+    if(u>=3.6&&S.lt<3.6&&S.lt>0){S.fixed++;S.sfx.push(['b',X(S.s),Z(S.s),1])}S.lt=u;const far=b.n.p.y+b.g<1.05?.3:.2;return lerp(.1,far,j==0?e:j<3?1-.5*(j==2?e:0):j<5?lerp(.5,1,ss(2.1,3.7,u)):1-e*.6)}
   function tick(dt,P){
+    if(!reduce&&!S.messy&&S.k>0&&S.k<8&&!(P.x>-7.5&&P.x<.6&&P.z>-7&&P.z<4&&P.y<2.2&&P.y>-1))mess(true); // 沒人在附近時，書又被翻亂了
     if(reduce||S.pause){pose(P);return}
     S.t+=dt;const n=ST[S.k],a=S.act,s0=S.s;let lean=0;S.want=clamp(angMix(0,yawAt(S.s+1.1)-yawAt(S.s),1),-.5,.5)+.3*sin(S.t*.43)*ss(.2,.9,sin(S.t*.17+1));S.wn=.1+.04*sin(S.t*.6);
     if(a){S.at+=dt;const t=S.at;S.stop=false;
       if(a.n=='takeBroom'||a.n=='takeCan'){const k=a.n=='takeCan'?'can':'broom';S.tool=k;S.arm=ss(.1,1.1,t);S[k]=ss(1.2,2.6,t);lean=.16*(1-S[k]);gaze(k=='can'?SHELF.p:V(HUNG.p.x,1.1,HUNG.p.z))}
       else if(a.n=='hangBroom'||a.n=='putCan'){const k=a.n=='putCan'?'can':'broom';S[k]=1-ss(.1,1.5,t);S.arm=1-ss(1.6,2.6,t);lean=.16*ss(0,1,t)*(1-ss(1.6,2.4,t));gaze(k=='can'?SHELF.p:V(HUNG.p.x,1.1,HUNG.p.z))}
       else if(a.n=='pourA'||a.n=='pourB'){const e=min(ss(.1,1.3,t),1-ss(a.T-1.2,a.T-.05,t));S.pour=e;S.tilt=CT*min(ss(1.1,1.8,t),1-ss(a.T-1.9,a.T-1.3,t));lean=(a.n=='pourB'?lerp(.42,.12,ss(3.5,4.9,t)):.16)*e;gaze(pourAt(),.75)}
+      else if(a.n=='tidyA'||a.n=='tidyB'){if(S.messy)lean=tidy(t,a.n=='tidyB'?1:0);else gaze(V(-.5,1.3+.35*sin(t*2),Z(S.s)+.3*cos(t*1.3)),.5)}
       else if(a.n=='charge'){S.want=0;S.wn=.24*min(ss(0,1.2,t),1-ss(a.T-1.4,a.T-.2,t))}
-      if(a.n=='fly'?S.bt<0||S.bt>12.6:t>=a.T){if(a.n=='hangBroom'||a.n=='putCan')S.tool=null;S.pour=0;S.act=null;S.k++;if(S.k==ST.length){S.k=0;S.lap++}}}
+      if(a.n=='fly'?S.bt<0||S.bt>12.6:t>=a.T){if(a.n=='tidyB')S.messy=false;if(a.n!='fly'&&a.n!='charge'&&!/^(take|pour)/.test(a.n)){S.tool=null;S.arm=0}S.pour=0;S.act=null;S.k++;if(S.k==ST.length){S.k=0;S.lap++}}}
     else{
       const ts=n.s+S.lap*LEN,left=ts-S.s,[x,z]=xz(S.s),yw=yawAt(S.s),dx=P.x-x,dz=P.z-z,r=hypot(dx,dz),f=dx*sin(yw)+dz*cos(yw),sd=abs(dx*cos(yw)-dz*sin(yw)),lim=S.stop?1.6:1.25,b=!P.fly&&abs(P.y-lev(S.s))<1.2&&f>-.25&&r<lim&&sd<(S.stop?.75:.6);
       if(b&&!S.stop)S.v=min(S.v,.5);S.stop=b;
       // 前方有人就停：煞在雙腳著地的瞬間，不會單腳懸空
       if(b){const u=min(left,Math.ceil((S.s-O)/HS-1e-4)*HS+O-S.s),v=min(S.v,max(.05,u*4.5));S.v=v;S.s+=min(u,v*dt);if(u<.002)S.v=0;gaze(V(P.x,P.y+1.6,P.z))}
-      else{const vm=min(flagAt(S.s)?.34:RB.V,sqrt(1.6*left)+.03);S.v+=clamp(vm-S.v,-dt*1.6,dt*.8);S.s+=min(left,S.v*dt);if(left-S.v*dt<.002){S.s=ts;S.v=0;S.act=n;S.at=0;if(n.n=='hangBroom')clearLeaves()}}
+      else{const vm=min(flagAt(S.s)?.34:RB.V,sqrt(1.6*left)+.03);S.v+=clamp(vm-S.v,-dt*1.6,dt*.8);S.s+=min(left,S.v*dt);if(left-S.v*dt<.002){S.s=ts;S.v=0;S.act=n;S.at=0;S.lt=0;if(n.n=='tidyA')S.fixed=0;if(/^tidy/.test(n.n))n.T=S.messy?BOOKS.filter(b=>b.s==(n.n=='tidyB'?1:0)).length*TB+.4:3;if(n.n=='hangBroom')clearLeaves()}}
       if(n.n=='fly'&&left<3.4&&S.bt<0)S.bt=0}
     to('sweep',flagAt(S.s)&&!S.stop?1:0,1.5,dt);if(S.sweep>.5&&S.tip){gaze(S.tip,.75);lean=.2*S.sweep}
     fly(dt);if(S.bt>1.2&&S.bt<13.2&&n.n=='fly'&&!S.stop)gaze(bfly.position);
@@ -5048,10 +5080,10 @@ function robotLive(scene,ground){
     const hx=X(S.s),hz=Z(S.s);if(floor((S.s-O)/HS)!=floor((s0-O)/HS)&&S.v>.1)S.sfx.push(['r',hx,hz,.5]);const sg=Math.sign(cos(S.t*2*PI/1.7));if(S.sweep>.8&&sg!=S.sg)S.sfx.push(['s',hx,hz,1]);S.sg=sg;if(wet&&(S.wt=(S.wt||0)-dt)<0){S.wt=.1;S.sfx.push(['h',hx,hz,1])}}
   // 目前狀態：給二樓電腦的狀態面板讀取。k 是動作代號，lap 是第幾圈，bat 是模擬電量
   const status=()=>{const a=S.act?.n,k=S.k,p=(((S.s-ST[0].s)/LEN)%1+1)%1,low=62,sw=k==3&&!a;if(S.sweep>.5)S.swept=1;else if(k!=3)S.swept=0;
-    return{k:a||(sw?(S.sweep>.5||flagAt(S.s)?'sweep':!S.swept?'goSweep':Z(S.s)<2.4&&Z(S.s)>.2&&X(S.s)<.2?'sweep':'swept'):['goHome','patrol','patrol2','','toCan','goPour','pourA','poured'][k]),
-      lap:k<2||k==2&&!a?(k==0&&!a?3:1):k==2||k==3?2:3,stop:S.stop,bat:a=='charge'?lerp(low,100,clamp(S.at/S.act.T)):100-(100-low)*p,left:LV.filter(l=>l.st==2&&l.sw&&l.p.z>2.4).length}};
+    return{k:/^tidy/.test(a)?'tidy':a||(sw?(S.sweep>.5||flagAt(S.s)?'sweep':!S.swept?'goSweep':Z(S.s)<2.4&&Z(S.s)>.2&&X(S.s)<.2?'sweep':'swept'):['tidied','patrol','patrol2','','toCan','goPour','pourA','poured','goShelf','tidy'][k]),
+      lap:k>7||k==0&&!a?4:k<2||k==2&&!a?1:k<4?2:3,books:S.fixed,stop:S.stop,bat:a=='charge'?lerp(low,100,clamp(S.at/S.act.T)):100-(100-low)*p,left:LV.filter(l=>l.st==2&&l.sw&&l.p.z>2.4).length}};
   S.tilt=0;S.s=ST[0].s;S.act=ST[0];S.at=ST[0].T-4;leaves(0);water(0);pose(null); // 一開始在屋後收納室充電，開場的照片視角維持原構圖
-  return{S,ST,LEN,RB,LV,all,hip,torso,head,legs,arms,broom,can,bfly,xz,yawAt,lev,pose,tick,flagAt,status}}
+  return{S,ST,LEN,mess,RB,LV,all,hip,torso,head,legs,arms,broom,can,bfly,xz,yawAt,lev,pose,tick,flagAt,status}}
 
 // ============ 主程式 ============
 const $=s=>document.querySelector(s),tick=()=>new Promise(r=>setTimeout(r,0));
@@ -5207,7 +5239,7 @@ void main(){vec3 k=texture2D(c,v).rgb;
       const w=a.createBufferSource();w.buffer=nb;w.loop=true;const f=a.createBiquadFilter();f.type='bandpass';f.frequency.value=520;f.Q.value=.35;const g=a.createGain();g.gain.value=.05;w.connect(f).connect(g).connect(o);w.start();const lf=a.createOscillator(),lg=a.createGain();lf.frequency.value=.09;lg.gain.value=.028;lf.connect(lg).connect(g.gain);lf.start();
       A={a,o,nb,next:a.currentTime+1.2}}catch(e){}}
   function bird(){const{a,o}=A,t=a.currentTime+.05,p=a.createStereoPanner?.(),b=Math.random()*1600+2300,n=2+floor(Math.random()*5),v=.012+Math.random()*.03;if(p){p.pan.value=Math.random()*2-1;p.connect(o)}for(let i=0;i<n;i++){const s=a.createOscillator(),g=a.createGain(),q=t+i*(.11+Math.random()*.05);s.frequency.setValueAtTime(b*(1+.1*(i%2)),q);s.frequency.exponentialRampToValueAtTime(b*(.8+Math.random()*.55),q+.085);g.gain.setValueAtTime(0,q);g.gain.linearRampToValueAtTime(v,q+.015);g.gain.exponentialRampToValueAtTime(.0001,q+.1);s.connect(g).connect(p||o);s.start(q);s.stop(q+.12)}}
-  function step(k,v){if(!A||!snd)return;const{a,o,nb}=A,t=a.currentTime,s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=nb;const c={g:[2600,.7,.16,.13],d:[900,.6,.13,.12],w:[240,1.6,.34,.10],c:[420,1.1,.16,.07],r:[700,.8,.2,.1],s:[3000,.5,.2,.42],h:[4600,.7,.07,.2]}[k]||[900,.6,.12,.1];f.type='bandpass';f.frequency.value=c[0]*(.85+Math.random()*.3);f.Q.value=c[1];g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(c[2]*v,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+c[3]);s.connect(f).connect(g).connect(o);s.start(t,Math.random()*3,.45)}
+  function step(k,v){if(!A||!snd)return;const{a,o,nb}=A,t=a.currentTime,s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=nb;const c={g:[2600,.7,.16,.13],d:[900,.6,.13,.12],w:[240,1.6,.34,.10],c:[420,1.1,.16,.07],r:[700,.8,.2,.1],s:[3000,.5,.2,.42],h:[4600,.7,.07,.2],b:[260,.9,.13,.4]}[k]||[900,.6,.12,.1];f.type='bandpass';f.frequency.value=c[0]*(.85+Math.random()*.3);f.Q.value=c[1];g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(c[2]*v,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+c[3]);s.connect(f).connect(g).connect(o);s.start(t,Math.random()*3,.45)}
   $('#snd').onclick=()=>{snd=!snd;$('#snd').textContent=snd?'聲音：開':'聲音：關';$('#snd').setAttribute('aria-pressed',snd);if(A)A.o.gain.setTargetAtTime(snd?.55:0,A.a.currentTime,.08)};
   $('#views').innerHTML=VIEWS.map((v,i)=>`<button type="button" id="v${i}"><kbd>${'1234567890-='[i]}</kbd>${v[0]}</button>`).join('');document.querySelectorAll('#views button').forEach((b,i)=>b.onclick=()=>{go(i);b.blur();menu(false)});
   $('#start').onclick=()=>{on=true;document.body.classList.add('play');if(!A&&snd)audio();else A?.a.resume?.();lock();cv.focus()};
