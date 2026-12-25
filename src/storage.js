@@ -15,7 +15,6 @@ function buildStorage(){
       if(pr)for(let e=0;e<2;e++)vert?g.q(pr[e],pr[e+1],row[e+1],row[e]):g.q(pr[e],row[e],row[e+1],pr[e+1]);pr=row}};
     for(let i=0;i<nx;i++)rib(ny+1,k=>[x0+(i+.5)*px,clamp(y0+(k-.5)*py,y0,y1),up(i,k-1)*.0032],px*.46,1);
     for(let j=0;j<ny;j++)rib(nx+1,k=>[clamp(x0+(k-.5)*px,x0,x1),y0+(j+.5)*py,-up(k-1,j)*.0032],py*.46,0)};
-  const put=(g,m)=>{const o=bam.p.length/3;for(let i=0;i<g.p.length;i+=3){const p=V(g.p[i],g.p[i+1],g.p[i+2]).applyMatrix4(m),n=V(g.n[i],g.n[i+1],g.n[i+2]).transformDirection(m);bam.v(p.x,p.y,p.z,n.x,n.y,n.z,0,0,g.c[i],0,g.c[i+1],g.c[i+2])}bam.i.push(...g.i.map(k=>k+o))};
 
   // ---- 地坪 ----
   conc.box(X0,X1,-.5,0,-9.42,ZB);surf(X0,X1,-9.42,ZB,0,'c');
@@ -24,13 +23,13 @@ function buildStorage(){
   for(const y of[DH+.075,2.6]){pole(bam,V(X0+.01,y,ZF-.035),V(X1-.01,y,ZF-.035),.025);for(const x of[X0+.032,X1-.032])lash(bam,V(x,y,ZF-.01),'y',.044,4)}
   for(let x=X0+.13;x<X1-.08;x+=.094)pole(bam,V(x,DH+.03,ZF),V(x,2.66,ZF),.011);
   // ---- 兩片竹編門，向外推開 ----
-  const w=.53;for(const[hx,a]of[[X0+.075,138],[X1-.075,46]]){const g=new GB,r=.017;
+  const w=.53,leaf=[];for(const[hx,a]of[[X0+.075,138],[X1-.075,46]]){const g=new GB,r=.017;
     weave(g,r,w-r,.05,DH);for(const x of[r,w-r])pole(g,V(x,.03,0),V(x,DH+.02,0),r);
     for(const y of[.07,.72,1.36,DH-.02])for(const s of y==.07||y==DH-.02?[0]:[-1,1])pole(g,V(.005,y,s*.018),V(w-.005,y,s*.018),s?.011:r);
     for(const y of[.07,.72,1.36,DH-.02])for(const x of[r,w-r])lash(g,V(x,y,0),'y',y==.07||y==DH-.02?.03:.038,y==.07||y==DH-.02?4:6);
-    put(g,new T.Matrix4().makeRotationY(a*PI/180).setPosition(hx,0,ZF-.03));
-    const ex=hx+cos(a*PI/180)*w,ez=ZF-.03-sin(a*PI/180)*w;col(min(hx,ex),max(hx,ex),0,DH,ez,ZF);
+    const ex=hx+cos(a*PI/180)*w,ez=ZF-.03-sin(a*PI/180)*w;leaf.push({swing:[hx,0,ZF-.03],a0:a>90?0:180,a1:a,open:[min(hx,ex),max(hx,ex),0,DH,ez,ZF],make(G){const b=G('bam');b.p=g.p;b.n=g.n;b.u=g.u;b.c=g.c;b.w=g.w;b.i=g.i}});
     for(const y of[.3,1.75])lash(bam,V(hx-(a>90?.02:-.02),y,ZF-.018),'y',.05,4)}
+  door('收納室竹門',[-4,0,ZF],[X0,X1,0,DH,ZF-.07,ZF],leaf,true);
   // ---- 竹管屋頂：架在兩側屋簷上，前後留縫讓熱水器排氣 ----
   for(const z of[-9.1,-8.0,-7.0])pole(bam,V(-4.58,2.926,z),V(-3.3,2.926,z),.025);
   for(let i=0;i<13;i++){const x=-4.545+i*.092;pole(bam,V(x,2.985,-9.46+rr(-.03,.03)),V(x,3.02,ZB-.02),.045)}
@@ -66,4 +65,4 @@ function buildStorage(){
   wood.box(X1-.27,X1,.775,.8,-8.2,-7.56,1.5,[.95,.88,.78]);for(const z of[-8.1,-7.66]){metal.box(X1-.22,X1,.755,.775,z-.01,z+.01,1);metal.box(X1-.02,X1,.6,.775,z-.01,z+.01,1)}col(X1-.27,X1,.7,.82,-8.2,-7.56);
   inner.box(X1-.08,X1,1.06,1.56,-8.65,-8.35,1,[.5,.5,.48]);metal.box(X1-.084,X1-.08,1.2,1.44,-8.59,-8.41,1);for(const k of[-1,1])steel.box(X1-.1,X1-.08,1.29,1.35,-8.5+k*.022-.006,-8.5+k*.022+.006,1);
   metal.box(X1-.02,X1,.02,1.06,-8.51,-8.49,1);inner.box(X1-.42,X1-.02,0,.012,-8.72,-8.28,1,[.06,.062,.065])}
-function storageLive(scene){const m=patch(new T.MeshStandardMaterial({vertexColors:true,roughness:.58,envMapIntensity:.35,side:T.DoubleSide}),{}),o=new T.Mesh(bam.geo(),m);o.castShadow=o.receiveShadow=true;scene.add(o)}
+function storageLive(scene){const m=patch(new T.MeshStandardMaterial({vertexColors:true,roughness:.58,envMapIntensity:.35,side:T.DoubleSide}),{}),o=new T.Mesh(bam.geo(),m);o.castShadow=o.receiveShadow=true;scene.add(o);return m}

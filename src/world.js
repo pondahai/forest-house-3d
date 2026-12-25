@@ -96,10 +96,12 @@ function frame(axis,a0,a1,y0,y1,t,n,open=-1){
   const w=.05,d=.09,b=(A,B,y,Y,e=d,o=0)=>axis=='x'?metal.box(A,B,y,Y,t-e/2+o,t+e/2+o,1):metal.box(t-e/2+o,t+e/2+o,y,Y,A,B,1);
   b(a0,a1,y1-w,y1);b(a0,a1,y0,y0+.035);b(a0,a0+w,y0,y1);b(a1-w,a1,y0,y1);
   const s=(a1-a0)/n;
-  for(let i=0;i<n;i++){let A=a0+i*s,B=A+s,o=(i%2?.02:-.02);if(i==open){A-=s*.93;B-=s*.93;o=.05}
+  // 可拉開的那一片改由 doors.js 控制
+  if(open>=0){const A=a0+open*s,B=A+s,x=t+.05;door(y0<1?'露台拉門':'陽台拉門',[t,y0-.02,(A+B)/2],[t-.04,t+.08,y0,y1,A,B],[{d0:[0,0],d1:[0,-s*.93],make(G){const m=G('metal'),b=(p,q,y,Y)=>m.box(x-.02,x+.02,y,Y,p,q,1);b(A,A+.04,y0,y1);b(B-.04,B,y0,y1);b(A,B,y0+.03,y0+.09);b(A,B,y1-.09,y1-.04);m.box(x+.02,x+.045,y0+.95,y0+1.2,A+.012,A+.028,1);G('glass').box(x-.006,x+.006,y0+.08,y1-.08,A+.04,B-.04,1)}}],true)}
+  for(let i=0;i<n;i++){if(i==open)continue;const A=a0+i*s,B=A+s,o=(i%2?.02:-.02);
     b(A,A+.04,y0,y1,.04,o);b(B-.04,B,y0,y1,.04,o);b(A,B,y0+.03,y0+.09,.04,o);b(A,B,y1-.09,y1-.04,.04,o);
     axis=='x'?glass.box(A+.04,B-.04,y0+.08,y1-.08,t+o-.006,t+o+.006,1):glass.box(t+o-.006,t+o+.006,y0+.08,y1-.08,A+.04,B-.04,1);
-    if(i!=open)axis=='x'?col(a0+i*s,a0+i*s+s,y0,y1,t-.04,t+.04):col(t-.04,t+.04,y0,y1,a0+i*s,a0+i*s+s)}}
+    axis=='x'?col(a0+i*s,a0+i*s+s,y0,y1,t-.04,t+.04):col(t-.04,t+.04,y0,y1,a0+i*s,a0+i*s+s)}}
 function rail(x0,z0,x1,z1,y){const L=hypot(x1-x0,z1-z0),n=max(1,Math.round(L/1.15)),ax=abs(x1-x0)>abs(z1-z0),lo=min(x0,x1),hi=max(x0,x1),l2=min(z0,z1),g2=max(z0,z1);
   for(let i=0;i<=n;i++){const x=lerp(x0,x1,i/n),z=lerp(z0,z1,i/n);metal.box(x-.016,x+.016,y,y+1.02,z-.016,z+.016,1)}
   for(const[h,r]of[[1.02,.02],[.8,.007],[.6,.007],[.4,.007],[.2,.007]])ax?metal.box(lo-.016,hi+.016,y+h-r,y+h+r,z0-r,z0+r,1):metal.box(x0-r,x0+r,y+h-r,y+h+r,l2-.016,g2+.016,1);
@@ -140,9 +142,7 @@ function buildHouse(){
   frame('z',-2.7,-1.44,3.25,5.72,-.17,2);frame('z',-4.42,-3.74,.3,2.72,-.17,1);frame('z',-6.45,-5.3,1.35,1.92,-.17,1);frame('x',-2.1,-.9,4.6,5.6,-D+.15,1);
   // 門框與開啟的玻璃門
   for(const x of[-1.83,-.59])metal.box(x,x+.04,0,2.45,-REC-.24,-REC-.1,1);metal.box(-1.83,-.55,2.41,2.45,-REC-.24,-REC-.1,1);
-  for(const[a,b,c,d]of[[-1.79,-1.75,0,2.4],[-1.79,-1.75,0,2.4]])0;
-  metal.box(-1.79,-1.75,.02,2.4,-1.62,-1.57,1);metal.box(-1.79,-1.75,.02,2.4,-.78,-.73,1);metal.box(-1.79,-1.75,.02,.12,-1.6,-.75,1);metal.box(-1.79,-1.75,2.32,2.4,-1.6,-.75,1);glass.box(-1.776,-1.764,.12,2.32,-1.57,-.78,1);col(-1.8,-1.74,0,2.4,-1.62,-.8);
-  metal.box(-1.74,-1.68,1.0,1.03,-1.5,-1.36,1);
+  door('前門',[-1.19,0,-.65],[-1.83,-.55,0,2.4,-.71,-.63],[{swing:[-1.77,0,-.67],a0:0,a1:90,open:[-1.8,-1.74,0,2.4,-1.86,-.8],make(G){const m=G('metal'),w=1.175;m.box(-.02,.03,.02,2.4,-.02,.02,1);m.box(w-.05,w,.02,2.4,-.02,.02,1);m.box(.03,w-.05,.02,.12,-.02,.02,1);m.box(.03,w-.05,2.32,2.4,-.02,.02,1);G('glass').box(.03,w-.05,.12,2.32,-.006,.006,1);for(const s of[-1,1])m.box(w-.19,w-.03,1.0,1.03,min(s*.02,s*.07),max(s*.02,s*.07),1)}}],true);
   // 室內地坪、二樓木地板
   const boards=(x0,x1,z0,z1,y,g,w=.16)=>{let i=0;for(let z=z0;z<z1-.01;z+=w){let x=x0-rr(0,1.2);while(x<x1){const L=rr(1.6,2.6),a=max(x,x0),b=min(x+L-.003,x1);if(b-a>.02){const c=rr(.82,1.12);g.box(a,b,y-.03,y,z,min(z+w-.004,z1),1.5,[c,c*rr(.96,1),c*rr(.9,1)],R(),R(),1)}x+=L}i++}};
   for(const[a,b,c]of[[-W+.3,-5.6,-D+.3],[-5.6,-2.5,-5.53],[-2.5,-.35,-D+.3]])boards(a,b,c,-REC-.3,.006,floorG);boards(-W+.3,-5.6,-D+.3,-REC-.3,F+.006,floorG);boards(-5.6,-2.4,-5.53,-REC-.3,F+.006,floorG);boards(-2.4,-.35,-D+.3,-REC-.3,F+.006,floorG);

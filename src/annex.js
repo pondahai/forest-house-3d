@@ -21,7 +21,7 @@ function buildAnnex(){
   // 門洞門檻、門框、推開的門片
   for(const[a,b,hx]of[[-6.45,-5.65,-6.47],[-1.4,-.68,-.69]]){floorG.box(a,b,-.03,.005,Z1,Z1+.3,1.5,[.9,.9,.9]);
     for(const x of[a,b-.035])metal.box(x,x+.035,0,2.1,Z1+.08,Z1+.2,1);metal.box(a,b,2.065,2.1,Z1+.08,Z1+.2,1);
-    const l=b-a-.08;wood.box(hx-.018,hx+.018,.02,2.05,Z1-.03-l,Z1-.03,1.5,[.9,.84,.76],0,0,1);const s=hx<-3?1:-1;metal.box(min(hx,hx+s*.06),max(hx,hx+s*.06),1.0,1.02,Z1-l+.05,Z1-l+.17,1)}
+const r=hx>-3,w=b-a+.03;door(r?'廚房門':'廁所門',[(a+b)/2,0,Z1],[a,b,0,2.05,Z1-.06,Z1],[{swing:[hx,0,Z1-.03],a0:r?180:0,a1:90,open:[hx-.03,hx+.03,0,2.05,Z1-.03-w,Z1-.05],make(G){G('wood').box(.0,w,.02,2.05,-.018,.018,1.5,[.9,.84,.76],0,0,1);for(const s of[-1,1])G('metal').box(w-.17,w-.05,1.0,1.02,min(s*.018,s*.06),max(s*.018,s*.06),1)}}])}
   // ---- 磁磚 ----
   const tl=(ax,a0,a1,b0,b1,t,o,w,h,c)=>{const nx=Math.round((a1-a0)/w),ny=Math.round((b1-b0)/h),W3=(a1-a0)/nx,H3=(b1-b0)/ny,g=.0025;for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){const k=rr(.93,1.05),C=c.map(v=>v*k),p=a0+i*W3+g,q=a0+(i+1)*W3-g,r=b0+j*H3+g,s=b0+(j+1)*H3-g,u=min(t,t+o),v=max(t,t+o);ax=='y'?tile.box(p,q,u,v,r,s,1,C):ax=='x'?tile.box(u,v,r,s,p,q,1,C):tile.box(p,q,r,s,u,v,1,C)}};
   const sage=[.10,.145,.112],pale=[.33,.335,.31];
@@ -100,4 +100,4 @@ function annexLive(scene,M,gl){
   const mm=new T.ShaderMaterial({uniforms:{e:{value:rt.texture},c:{value:cp}},vertexShader:'varying vec3 p;void main(){vec4 w=modelMatrix*vec4(position,1.);p=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
     fragmentShader:'uniform samplerCube e;uniform vec3 c;varying vec3 p;void main(){vec3 r=normalize(p-cameraPosition);r.x=-abs(r.x);vec3 a=(vec3(-6.5,0.,-9.03)-p)/r,b=(vec3(-4.8,2.7,-6.83)-p)/r,m=max(a,b);float t=min(m.x,min(m.y,m.z));vec3 d=p+r*t-c;gl_FragColor=vec4(min(textureCube(e,d).rgb,vec3(3.))*vec3(.86,.9,.88),1.);}'});
   const mi=new T.Mesh(new T.PlaneGeometry(.48,.7),mm);mi.rotation.y=-PI/2;mi.position.set(-4.8235,1.6,-7.12);scene.add(mi);
-  return{shot(){mi.visible=false;cc.update(gl,scene);mi.visible=true}}}
+  return{probe:{rt,cc,mi},shot(){mi.visible=false;cc.update(gl,scene);mi.visible=true}}}

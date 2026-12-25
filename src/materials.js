@@ -1,7 +1,9 @@
 // ============ 材質 ============
-const U={uT:{value:0},uW:{value:1},uN:{value:null},uIn:{value:0},uAmb:{value:.42},uGap:{value:new T.Vector2(.5,.6)},uSunU:{value:V(0,0,0)},uSunV:{value:V(0,0,0)}};
+const U={uT:{value:0},uW:{value:1},uN:{value:null},uIn:{value:0},uAmb:{value:.42},uGap:{value:new T.Vector2(.5,.6)},uSunU:{value:V(0,0,0)},uSunV:{value:V(0,0,0)},
+  // 時間與天氣（由 sky.js 更新）：uDay 天光比例、uLamp 室內燈、uWet 地面濕度、uTop 俯視高度圖、uCity 城市燈火、uC101 大樓燈色
+  uDay:{value:1},uLamp:{value:0},uWet:{value:0},uTop:{value:null},uCity:{value:0},uC101:{value:V(0,0,0)}};
 const AO_GLSL=`
-uniform sampler2D uN;uniform float uT,uAmb;varying vec3 vWP;float indoor=0.;
+uniform sampler2D uN,uTop;uniform float uT,uAmb,uDay,uLamp,uWet,uCity;varying vec3 vWP;float indoor=0.;
 #ifndef ROBOT
 // 機器人的影子：日照陰影圖只在載入時算一次，所以會動的機器人改用膠囊解析求影
 uniform vec4 uRb[32],uRbC;uniform vec3 uRbS,uRbF1,uRbF2;
@@ -30,6 +32,24 @@ float houseAO(vec3 p,vec3 n){vec3 q=p+n*.06;float a=1.,s=.13;
   if(q.y<-.2&&!(q.x<-6.95&&q.z<-4.85))a*=.45;
   if(q.x>-2.43&&q.x<-.35&&q.y<2.56&&q.z>-.55)a*=mix(.55,1.,smoothstep(0.,1.3,2.56-q.y));}
  return clamp(a,0.,1.7);}
+
+// 夜間燈光：各房間的燈與從窗戶透出去的光，照亮範圍以房間為界，不會穿牆
+float pl(vec3 p,vec3 n,vec3 c,float k){vec3 d=c-p;float l=dot(d,d);return k*(.3+.7*max(0.,dot(n,d/sqrt(l+.01))))/(1.+l*.34);}
+float sp(vec3 p,vec3 n,vec3 c,vec3 o,float k){vec3 d=p-c;float l=dot(d,d),q=dot(d,o)/sqrt(l+.01);return k*smoothstep(-.02,.35,q)*(.35+.65*max(0.,-dot(n,d)/sqrt(l+.01)))/(1.+l*.42);}
+vec3 lampL(vec3 p,vec3 n){vec3 q=p+n*.06,w=vec3(1.,.70,.42),c=vec3(1.,.86,.66);
+ if(q.y<-.27&&q.y>-3.&&q.x>-6.6&&q.x<-.3&&q.z>-6.58&&q.z<-.72)return w*(.16+pl(q,n,vec3(-5.4,-.4,-4.9),.55)+pl(q,n,vec3(-1.4,-.4,-4.9),.55)+pl(q,n,vec3(-1.4,-.4,-2.2),.5))+vec3(.5,.6,.9)*pl(q,n,vec3(-3.4,-1.5,-1.),.3);
+ if(q.z<-6.7&&q.z>-9.06&&q.x>-6.53&&q.x<-4.77&&q.y>3.18&&q.y<5.62)return vec3(.85,.93,1.)*(.3+pl(q,n,vec3(-5.65,5.4,-7.3),1.9));
+ if(q.x>-6.6&&q.x<-.3&&q.z>-6.58&&q.z<-.72&&q.y>-.02&&q.y<6.2){
+  if(q.y<3.06)return w*(.26+pl(q,n,vec3(-3.6,2.8,-2.6),1.15)+pl(q,n,vec3(-1.6,2.8,-2.3),1.)+pl(q,n,vec3(-1.6,2.8,-4.6),1.)+pl(q,n,vec3(-5.35,1.75,-1.5),1.));
+  return w*(.26+pl(q,n,vec3(-5.4,6.05,-2.6),1.35)+pl(q,n,vec3(-3.4,6.05,-3.6),1.35)+pl(q,n,vec3(-1.4,6.05,-2.2),1.35)+pl(q,n,vec3(-3.125,4.32,-1.19),.35));}
+ if(q.z<-6.7&&q.z>-9.06&&q.y>-.05&&q.y<2.72){if(q.x>-6.53&&q.x<-4.77)return c*(.3+pl(q,n,vec3(-5.65,2.6,-7.6),1.9));if(q.x>-3.23&&q.x<-.62)return c*(.3+pl(q,n,vec3(-1.9,2.6,-7.6),1.9));}
+ if(q.x>-4.62&&q.x<-3.38&&q.z<-6.8&&q.z>-9.2&&q.y<2.93)return vec3(0.);
+ float s=0.;
+ if(q.y<3.1&&q.z>-.62)s+=sp(q,n,vec3(-5.4,1.6,-.62),vec3(0.,0.,1.),.95)+sp(q,n,vec3(-1.2,1.4,-.62),vec3(0.,0.,1.),.7)+(q.z>-.55&&q.y<2.56?pl(q,n,vec3(-1.39,2.5,-.1),1.2):0.);
+ if(q.y>2.9&&q.z>-.62)s+=sp(q,n,vec3(-5.4,4.7,-.62),vec3(0.,0.,1.),.95);
+ if(q.x<-6.75){if(q.y<3.1)s+=sp(q,n,vec3(-6.75,1.5,-2.8),vec3(-1.,0.,0.),1.05)+sp(q,n,vec3(-6.75,-.72,-2.75),vec3(-1.,0.,0.),.3);if(q.y>2.9)s+=sp(q,n,vec3(-6.75,4.6,-2.8),vec3(-1.,0.,0.),1.05);}
+ if(q.x>-.1)s+=sp(q,n,vec3(-.1,4.5,-2.),vec3(1.,0.,0.),.8)+sp(q,n,vec3(-.1,1.5,-4.),vec3(1.,0.,0.),.6)+sp(q,n,vec3(-.5,1.6,-7.9),vec3(1.,0.,0.),.5);
+ return w*s;}
 `;
 const VTX_H='#include <common>\nvarying vec3 vWP;uniform float uT,uW;\n#ifdef VEG\nattribute float aW;\n#endif\n';
 const VTX_B=`#include <begin_vertex>
@@ -43,12 +63,15 @@ wp4=modelMatrix*wp4;
  vec3 o=vec3(sin(uT*.9+wp4.x*.35+wp4.z*.2)*.05+sin(uT*2.3+wp4.y*1.7+wp4.x*2.1)*.018,sin(uT*1.9+wp4.x*1.9+wp4.z*2.3)*.016,cos(uT*.8+wp4.z*.4)*.04+sin(uT*2.7+wp4.z*2.4+wp4.y)*.016)*s;transformed+=o;}
 #endif
 vWP=wp4.xyz;`;
-const AOFRAG='#include <aomap_fragment>\n{vec3 wn=inverseTransformDirection(normal,viewMatrix);float hao=houseAO(vWP,wn);hao*=mix(uAmb,1.,indoor);reflectedLight.indirectDiffuse*=hao;reflectedLight.indirectSpecular*=hao*hao;\n#ifndef ROBOT\nif(distance(vWP,uRbC.xyz)<9.){float rs=rbSun(vWP),ra=rbAO(vWP);reflectedLight.directDiffuse*=rs;reflectedLight.directSpecular*=rs;reflectedLight.indirectDiffuse*=ra;reflectedLight.indirectSpecular*=ra;}\n#endif\nif(vWP.y<-.27&&vWP.y>-3.2&&vWP.x>-6.56&&vWP.x<-.34&&vWP.z>-6.54&&vWP.z<-.79){float wd=smoothstep(-6.4,-3.5,vWP.x);reflectedLight.indirectDiffuse*=mix(vec3(1.),vec3(1.16,.96,.74),wd);reflectedLight.directDiffuse*=.12;reflectedLight.directSpecular*=.12;}}';
+const AOFRAG='#include <aomap_fragment>\n{vec3 wn=inverseTransformDirection(normal,viewMatrix);float hao=houseAO(vWP,wn);hao*=mix(uAmb,1.,indoor);reflectedLight.indirectDiffuse*=hao;reflectedLight.indirectSpecular*=hao*hao;if(uLamp>.002)reflectedLight.indirectDiffuse+=lampL(vWP,wn)*uLamp*BRDF_Lambert(material.diffuseColor)*3.;\n#ifndef ROBOT\nif(distance(vWP,uRbC.xyz)<9.){float rs=rbSun(vWP),ra=rbAO(vWP);reflectedLight.directDiffuse*=rs;reflectedLight.directSpecular*=rs;reflectedLight.indirectDiffuse*=ra;reflectedLight.indirectSpecular*=ra;}\n#endif\nif(vWP.y<-.27&&vWP.y>-3.2&&vWP.x>-6.56&&vWP.x<-.34&&vWP.z>-6.54&&vWP.z<-.79){float wd=smoothstep(-6.4,-3.5,vWP.x);reflectedLight.indirectDiffuse*=mix(vec3(1.),vec3(1.16,.96,.74),wd);reflectedLight.directDiffuse*=.12;reflectedLight.directSpecular*=.12;}}';
 function patch(m,{veg=0,atl=1024,bark=0,conc=0,ground=0,tint='',defs={}}={}){
   m.defines={...(m.defines||{}),...defs};if(veg==1)m.defines.VEG='';
   m.onBeforeCompile=s=>{Object.assign(s.uniforms,U,m.userData.u||{});
     s.vertexShader=s.vertexShader.replace('#include <common>',VTX_H+(ground?'attribute float aG;varying float vG;\n':'')).replace('#include <begin_vertex>',VTX_B+(ground?'\nvG=aG;':''));
-    let f=s.fragmentShader.replace('#include <common>','#include <common>\n'+AO_GLSL+(ground?'varying float vG;uniform sampler2D gA,gAn,sA,sAn,mA,mAn;\n':'')).replace('#include <aomap_fragment>',AOFRAG);
+    let f=s.fragmentShader.replace('#include <common>','#include <common>\n'+AO_GLSL+(ground?'varying float vG;uniform sampler2D gA,gAn,sA,sAn,mA,mAn;\n':'')).replace('#include <aomap_fragment>',AOFRAG)
+      // 淋得到雨的水平面變深、變亮滑
+      .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+if(uWet>.01&&abs(vWP.x+2.)<29.&&abs(vWP.z)<29.){float tp=texture2D(uTop,vec2(vWP.x+2.,-vWP.z)/60.+.5).r,wt=uWet*smoothstep(tp-.22,tp-.06,vWP.y);float pu=smoothstep(.42,.7,texture2D(uN,vWP.xz*.23).g);diffuseColor.rgb*=1.-.42*wt;roughnessFactor=mix(roughnessFactor,mix(.42,.12,pu),wt*.9);}`);
     if(veg){
       f=f.replace('#include <map_fragment>',`#include <map_fragment>
 {vec2 du=dFdx(vMapUv)*${atl.toFixed(1)}*vec2(${(m.userData.asp||1).toFixed(1)},1.),dv=dFdy(vMapUv)*${atl.toFixed(1)}*vec2(${(m.userData.asp||1).toFixed(1)},1.);float lod=max(0.,.5*log2(max(dot(du,du),dot(dv,dv))));diffuseColor.a*=1.+lod*.28;}`)
@@ -58,7 +81,7 @@ mat3 tbn=getTangentFrame(-vViewPosition,normal,vNormalMapUv);
 #endif
 vec3 nonPerturbedNormal=normal;`)
       .replace('#include <lights_phong_pars_fragment>',T.ShaderChunk.lights_phong_pars_fragment.replace('float dotNL = saturate( dot( geometryNormal, directLight.direction ) );','float ndl=dot(geometryNormal,directLight.direction);float dotNL=saturate(ndl*.82+.18);').replace('vec3 irradiance = dotNL * directLight.color;','vec3 irradiance=dotNL*directLight.color;vec3 trans=saturate(-ndl*.7+.32)*vec3(.90,1.,.30)*1.05*directLight.color;').replace('reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );','reflectedLight.directDiffuse+=(irradiance+trans)*BRDF_Lambert(material.diffuseColor);'))
-      .replace('#include <opaque_fragment>',`{vec3 vd=normalize(vViewPosition);float fr=pow(1.-abs(dot(vd,normal)),4.);vec3 wn=inverseTransformDirection(normal,viewMatrix);float up=clamp(wn.y*.6+.4,0.,1.);outgoingLight+=vec3(.75,.85,.95)*fr*up*.10*vColor.r*houseAO(vWP,wn);}
+      .replace('#include <opaque_fragment>',`{vec3 vd=normalize(vViewPosition);float fr=pow(1.-abs(dot(vd,normal)),4.);vec3 wn=inverseTransformDirection(normal,viewMatrix);float up=clamp(wn.y*.6+.4,0.,1.);outgoingLight+=vec3(.75,.85,.95)*fr*up*.10*uDay*vColor.r*houseAO(vWP,wn);}
 #include <opaque_fragment>`)}
     if(bark)f=f.replace('#include <color_fragment>',`#include <color_fragment>
 {vec3 wn=normalize(cross(dFdx(vWP),dFdy(vWP)));float k=texture2D(uN,vWP.xz*.21+vWP.y*.13).g*.6+texture2D(uN,vWP.zy*.9).r*.5;float up=clamp(wn.y*.5+.5,0.,1.);float k2=texture2D(uN,vWP.xy*1.7+vWP.z).b;float ms=smoothstep(.40,.66,k*(.6+.55*up)*(.6+.8*k2));diffuseColor.rgb=mix(diffuseColor.rgb*.8,vec3(.048,.066,.02)*(.5+1.1*k2),ms*.7);}`);
@@ -86,7 +109,7 @@ vec3 near=mix(cs,cg,gm);
 vec2 fu=vWP.xz;float cr=texture2D(uN,fu*.021).r*.5+texture2D(uN,fu*.083).g*.5;float cr2=texture2D(uN,fu*.31).r;
 vec3 can=mix(vec3(.020,.034,.012),vec3(.085,.125,.042),smoothstep(.3,.72,cr*.6+cr2*.45));
 float basin=smoothstep(-39.,-41.5,vWP.y)*smoothstep(500.,700.,dist);can=mix(can,vec3(.30,.32,.32)*(.6+cr2*.8),basin);
-diffuseColor.rgb=mix(near,can,smoothstep(16.,42.,dist));`)
+diffuseColor.rgb=mix(near,can,smoothstep(16.,42.,dist));totalEmissiveRadiance+=uCity*basin*vec3(1.,.58,.24)*pow(cr2,4.)*.5;`)
      .replace('#include <normal_fragment_maps>',`{vec3 a=texture2D(gAn,vWP.xz*.38).xyz*2.-1.,b=mix(texture2D(sAn,vWP.xz*.41).xyz,texture2D(mAn,vWP.xz*.37).xyz,mm)*2.-1.;vec3 t=mix(b,a,gm);float fd=1.-smoothstep(10.,40.,dist);vec3 wn=inverseTransformDirection(normal,viewMatrix);wn=normalize(wn+vec3(t.x,0.,-t.y)*1.25*fd);normal=normalize((viewMatrix*vec4(wn,0.)).xyz);}`);
     s.fragmentShader=f};
   m.customProgramCacheKey=()=>[veg,atl,bark,conc,ground,m.userData.asp].join('_');

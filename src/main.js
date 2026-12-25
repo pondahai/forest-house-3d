@@ -27,31 +27,17 @@ async function boot(){
   // ---- 場景、天光 ----
   prog(38,'架設天空與日光');await tick();
   const scene=new T.Scene,cam=new T.PerspectiveCamera(CAM.fov,1,.07,3600);cam.rotation.order='YXZ';
-  scene.fog=new T.FogExp2(new T.Color(.74,.86,.96),.00056);
-  const skyM=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:{g:{value:1},s:{value:X.sky},r:{value:0},uT:U.uT},vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader:`uniform sampler2D s;uniform float r,uT,g;varying vec3 d;vec3 S(vec2 u){vec3 c=texture2D(s,u).rgb;c=mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c));c=min(c,vec3(.955));return c/(1.-c)/1.2;}
-void main(){vec3 n=normalize(d);float a=(atan(n.z,n.x)+r+uT*.0004)/6.2831853+.5;vec2 u=vec2(a,asin(clamp(max(n.y,.006),-1.,1.))/3.14159265+.5);
-#ifdef GL_EXT_shader_texture_lod
-#endif
-vec3 c=S(vec2(fract(a),u.y));float l=dot(c,vec3(.3,.6,.1));c=mix(vec3(l),c,.52)*4.4+vec3(.75,.88,.97);float hz=exp(-max(n.y,0.)*7.5);c=mix(c,vec3(.90,.97,1.)*2.5,hz*.72);gl_FragColor=vec4(min(c*g,vec3(7.)),1.);}`});
-  X.sky.generateMipmaps=false;X.sky.minFilter=T.LinearFilter;
-  skyM.uniforms.r.value=(.5947-.5)*2*PI-atan2(SUN.z,SUN.x);
-  const sky=new T.Mesh(new T.SphereGeometry(3000,48,24),skyM);sky.renderOrder=900;sky.frustumCulled=false;
-  const envS=new T.Scene;const sky2=new T.Mesh(new T.SphereGeometry(50,32,16),skyM);envS.add(sky2);const pm=new T.PMREMGenerator(gl);skyM.uniforms.g.value=.6;scene.environment=pm.fromScene(envS,0,.1,100).texture;envS.remove(sky2);skyM.uniforms.g.value=1;
-  scene.add(sky);
-  scene.add(new T.HemisphereLight(new T.Color(.88,.94,1.0),new T.Color(.36,.40,.22),2.7));
-  const sun=new T.DirectionalLight(new T.Color(1,.95,.86),7);sun.position.copy(SUN).multiplyScalar(70);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-27,right:27,top:27,bottom:-27,near:5,far:140});sun.shadow.mapSize.set(4096,4096);sun.shadow.bias=-.0005;sun.shadow.normalBias=.03;sun.shadow.radius=2.2;sun.shadow.intensity=.97;sun.target.position.set(-2,0,0);scene.add(sun,sun.target);U.uSunU.value.set(SUN.z,0,-SUN.x).normalize();U.uSunV.value.crossVectors(SUN,U.uSunU.value);
-  gl.shadowMap.enabled=true;gl.shadowMap.type=T.PCFSoftShadowMap;gl.shadowMap.autoUpdate=false;
+  const probes=[],env=skyLive(gl,scene,X,()=>probes),sky=env.sky;
   U.uN.value=noiseTex();const M=makeMats(X);
   // ---- 地形與房屋 ----
   prog(44,'堆出山坡與步道');await tick();scene.add(groundMesh(M));
   prog(52,'澆置清水模');await tick();buildHouse();buildAnnex();buildStorage();buildBasement();deskGeo();
   for(const[g,m,cs]of[[conc,M.conc,1],[metal,M.metal,1],[plank,M.plank,1],[floorG,M.floor,0],[inner,M.inner,0],[wood,M.wood,0],[fabric,M.fabric,0]]){const o=new T.Mesh(g.geo(),m);o.castShadow=!!cs;o.receiveShadow=true;scene.add(o)}
-  const desk=deskLive(scene,M),annex=annexLive(scene,M,gl);storageLive(scene);basementLive(scene);prog(58,'種下樹蕨、山蘇、竹叢與闊葉林');await tick();plantAll(scene,M,G);
+  const desk=deskLive(scene,M),annex=annexLive(scene,M,gl);const bamM=storageLive(scene);basementLive(scene);prog(58,'種下樹蕨、山蘇、竹叢與闊葉林');await tick();plantAll(scene,M,G);
   prog(84,'搭起遠方的台北盆地');await tick();city(scene,U);
   // ---- 玻璃：以現場擷取的環境做反射 ----
   const cRT=new T.WebGLCubeRenderTarget(512,{type:T.HalfFloatType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter}),cc=new T.CubeCamera(.3,3400,cRT);cc.position.set(-6.2,2.9,3.4);scene.add(cc);
-  const glM=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{e:{value:cRT.texture},uIn:U.uIn},blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,vertexShader:'varying vec3 p,n;void main(){vec4 w=modelMatrix*vec4(position,1.);p=w.xyz;n=normal;gl_Position=projectionMatrix*viewMatrix*w;}',
+  const glM=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{e:{value:cRT.texture},uIn:U.uIn},blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,vertexShader:'varying vec3 p,n;void main(){vec4 w=modelMatrix*vec4(position,1.);p=w.xyz;n=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*viewMatrix*w;}',
     fragmentShader:'uniform samplerCube e;uniform float uIn;varying vec3 p,n;void main(){vec3 v=normalize(p-cameraPosition),N=normalize(n);if(dot(v,N)>0.)N=-N;float f=.055+.945*pow(1.-abs(dot(v,N)),5.);vec3 r=reflect(v,N);r.xy+=vec2(sin(p.y*2.3+p.x),cos(p.x*1.7))*.004;f=min(1.,f*1.7)*mix(1.,.3,uIn);vec3 c=textureCube(e,vec3(-r.x,r.yz)).rgb;gl_FragColor=vec4(min(c,vec3(3.))*f,.05+f*.75);}'});
   const glO=new T.Mesh(glass.geo(),glM);glO.renderOrder=950;scene.add(glO);
   // ---- 後製 ----
@@ -107,7 +93,7 @@ void main(){vec3 k=texture2D(c,v).rgb;
       if(!walkable(x,z)){const p=pd(x,z),d=p[0]-LIM;let ok=0;if(d<.3){const l=hypot(p[4]-x,p[5]-z)||1;let a=x+(p[4]-x)/l*d,b=z+(p[5]-z)/l*d;[a,b]=resolve(a,b);if(walkable(a,b)){x=a;z=b;ok=1}}
         if(!ok){if(walkable(x,P.z)&&!hit(x,P.z,P.y))z=P.z;else if(walkable(P.x,z)&&!hit(P.x,z,P.y))x=P.x;else return}}
       if(hit(x,z,P.y))return;if(bot.on&&!bot.free){const d=hypot(x-bot.x,z-bot.z);if(d<BOT-1e-3&&d<hypot(P.x-bot.x,P.z-bot.z)-1e-6){bot.touch=true;return}}P.x=x;P.z=z;const[g,k]=ground(x,z,P.y);if(g>-90){P.y+=clamp(g-P.y,-.05,.05);gk=k||(pd(x,z)[3]>.5?'g':'d')}}}
-  const robot=robotLive(scene,ground);
+  const robot=robotLive(scene,ground),doors=doorsLive(scene,M,glM,bamM,gl);
   const VIEWS=[['照片視角',CAM.x,CAM.z,CAM.y-EYE,CAM.yaw,CAM.pitch],['門前棧板',-.2,2.0,0,.28,.10],['一樓客廳',-1.75,-3.5,0,.95,-.04],['二樓陽台',-8.65,-.55,F,1.22,-.03],['屋下小徑',-11.0,1.0,-1.8,-.95,.20],['屋後山徑',1.35,-6.6,.2,2.95,.12],['二樓書桌',-2.6,-1.86,F,PI,-.56],['廚房',-.95,-7.02,0,.82,-.2],['廁所',-6.2,-7.02,0,-1.02,-.36],['視聽室',-1.75,-5.05,BF,PI-.5,-.1],['AI 主機室',-6.3,-7.0,F,-.62,-.2],['收納室',-3.9,-10.86,0,PI+.07,-.2]];
   // ---- 坐下：朝椅子走近就自動坐下；放開方向後再按一次任意方向就起身。離開夠遠之前，同一張椅子不會再次觸發 ----
   let sit=null,mo=null,idle=false,from=[0,0],tip=0;
@@ -136,7 +122,7 @@ void main(){vec3 k=texture2D(c,v).rgb;
   function setFly(v){if(v==fly)return;fly=v;P.y-=P.dh;unsit();P.vx=P.vy=P.vz=P.bob=0;for(const k of['u','d'])key[k]=0;if(!v)land();for(const m of backHill)m.visible=v;document.body.classList.toggle('fly',v);const b=$('#fly');b.setAttribute('aria-pressed',v);b.textContent='自由模式：'+(v?'開':'關');$('#run').textContent=v?'加速':'快走'}
   // ---- 輸入 ----
   const key={},K={KeyW:'f',ArrowUp:'f',KeyS:'b',ArrowDown:'b',KeyA:'l',ArrowLeft:'l',KeyD:'r',ArrowRight:'r',ShiftLeft:'s',ShiftRight:'s',KeyE:'u',Space:'u',KeyQ:'d',KeyC:'d'};let on=false,joy=[0,0];
-  addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(K[e.code]){if(!on||!fly&&/[ud]/.test(K[e.code]))return;key[K[e.code]]=1;e.preventDefault()}else if(/^Digit\d$/.test(e.code)&&on)go((+e.code[5]+9)%10);else if(e.code=='Minus'&&on)go(10);else if(e.code=='Equal'&&on)go(11);else if(e.code=='KeyF'&&on){if(!e.repeat)setFly(!fly)}else if(e.code=='KeyM')$('#snd').click();else if(e.code=='KeyH')$('#hud').classList.toggle('off')});
+  addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(e.code=='KeyE'&&on&&!fly){if(!e.repeat)hold();return}if(K[e.code]){if(!on||!fly&&/[ud]/.test(K[e.code]))return;key[K[e.code]]=1;e.preventDefault()}else if(/^Digit\d$/.test(e.code)&&on)go((+e.code[5]+9)%10);else if(e.code=='Minus'&&on)go(10);else if(e.code=='Equal'&&on)go(11);else if(e.code=='KeyF'&&on){if(!e.repeat)setFly(!fly)}else if(e.code=='KeyM')$('#snd').click();else if(e.code=='KeyH')$('#hud').classList.toggle('off')});
   addEventListener('keyup',e=>{if(K[e.code])key[K[e.code]]=0});addEventListener('blur',()=>{for(const k in key)key[k]=0});
   const cv=$('#view'),look=(dx,dy,s)=>{P.yaw-=dx*s;P.pitch=clamp(P.pitch-dy*s,-1.45,1.45)};
   addEventListener('mousemove',e=>{if(document.pointerLockElement==cv&&abs(e.movementX)<250)look(e.movementX,e.movementY,.0021)});
@@ -150,18 +136,32 @@ void main(){vec3 k=texture2D(c,v).rgb;
   // ---- 聲音（即時合成） ----
   let A=null,snd=true;function audio(){try{const a=new(self.AudioContext||webkitAudioContext),o=a.createGain();o.gain.value=.55;o.connect(a.destination);const nb=a.createBuffer(1,a.sampleRate*4,a.sampleRate),d=nb.getChannelData(0);let l=0;for(let i=0;i<d.length;i++){l=l*.6+(Math.random()*2-1)*.4;d[i]=l}
       const w=a.createBufferSource();w.buffer=nb;w.loop=true;const f=a.createBiquadFilter();f.type='bandpass';f.frequency.value=520;f.Q.value=.35;const g=a.createGain();g.gain.value=.05;w.connect(f).connect(g).connect(o);w.start();const lf=a.createOscillator(),lg=a.createGain();lf.frequency.value=.09;lg.gain.value=.028;lf.connect(lg).connect(g.gain);lf.start();
-      A={a,o,nb,next:a.currentTime+1.2}}catch(e){}}
+      const r=a.createBufferSource(),rf=a.createBiquadFilter(),rg=a.createGain();r.buffer=nb;r.loop=true;r.playbackRate.value=1.7;rf.type='lowpass';rf.frequency.value=6000;rg.gain.value=0;r.connect(rf).connect(rg).connect(o);r.start();
+      A={a,o,nb,next:a.currentTime+1.2,wind:g.gain,wl:lg.gain,rain:rg.gain,rf:rf.frequency}}catch(e){}}
   function bird(){const{a,o}=A,t=a.currentTime+.05,p=a.createStereoPanner?.(),b=Math.random()*1600+2300,n=2+floor(Math.random()*5),v=.012+Math.random()*.03;if(p){p.pan.value=Math.random()*2-1;p.connect(o)}for(let i=0;i<n;i++){const s=a.createOscillator(),g=a.createGain(),q=t+i*(.11+Math.random()*.05);s.frequency.setValueAtTime(b*(1+.1*(i%2)),q);s.frequency.exponentialRampToValueAtTime(b*(.8+Math.random()*.55),q+.085);g.gain.setValueAtTime(0,q);g.gain.linearRampToValueAtTime(v,q+.015);g.gain.exponentialRampToValueAtTime(.0001,q+.1);s.connect(g).connect(p||o);s.start(q);s.stop(q+.12)}}
-  function step(k,v){if(!A||!snd)return;const{a,o,nb}=A,t=a.currentTime,s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=nb;const c={g:[2600,.7,.16,.13],d:[900,.6,.13,.12],w:[240,1.6,.34,.10],c:[420,1.1,.16,.07],r:[700,.8,.2,.1],s:[3000,.5,.2,.42],h:[4600,.7,.07,.2],b:[260,.9,.13,.4]}[k]||[900,.6,.12,.1];f.type='bandpass';f.frequency.value=c[0]*(.85+Math.random()*.3);f.Q.value=c[1];g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(c[2]*v,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+c[3]);s.connect(f).connect(g).connect(o);s.start(t,Math.random()*3,.45)}
+  // 夜裡的蟲鳴、遠處的雷聲，以及隨天氣變化的風雨聲
+  function cricket(){const{a,o}=A,t=a.currentTime+.05,p=a.createStereoPanner?.(),f=3600+Math.random()*1500,n=5+floor(Math.random()*9),v=.004+Math.random()*.009;if(p){p.pan.value=Math.random()*2-1;p.connect(o)}const s=a.createOscillator(),g=a.createGain();s.frequency.value=f;g.gain.value=0;for(let i=0;i<n;i++){const q=t+i*.062;g.gain.setValueAtTime(0,q);g.gain.linearRampToValueAtTime(v,q+.012);g.gain.linearRampToValueAtTime(0,q+.04)}s.connect(g).connect(p||o);s.start(t);s.stop(t+n*.062+.05)}
+  function thunder(){if(!A||!snd)return;const{a,o,nb}=A,t=a.currentTime,s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=nb;s.loop=true;s.playbackRate.value=.5;f.type='lowpass';f.frequency.setValueAtTime(320,t);f.frequency.exponentialRampToValueAtTime(60,t+4);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.9,t+.12);g.gain.linearRampToValueAtTime(.35,t+.7);g.gain.linearRampToValueAtTime(.6,t+1.1);g.gain.exponentialRampToValueAtTime(.001,t+5);s.connect(f).connect(g).connect(o);s.start(t,Math.random()*3);s.stop(t+5.1)}
+  let at=0;function ambience(dt){if(!A||(at-=dt)>0)return;at=.25;const t=A.a.currentTime,w=env.S.w,i=U.uIn.value,ph=env.S.ti==5,r=ph?0:w.rain,v=ph?9:w.wind;A.rain.setTargetAtTime(r*(i?.10:.22),t,.4);A.rf.setTargetAtTime(i?900:6500,t,.3);A.wind.setTargetAtTime(clamp(.02+v*.0033,.02,.2)*(i?.55:1),t,.8);A.wl.setTargetAtTime(clamp(v*.003,.008,.1)*(i?.55:1),t,.8)}
+  // 左上角的時間與天氣
+  let ck='';const chip=()=>{const l=env.label(),s=l.join('|');if(s!=ck){ck=s;$('#wx b').textContent=l[0];$('#wx span').textContent=l[1];$('#wx a').hidden=!!env.S.wi||env.S.ti==5||!env.S.live}};
+  const setTod=i=>{env.setTime(i);$('#tod').textContent='時間：'+TIMES[i][0];$('#wxb').disabled=i==5},setWx=i=>{env.setWeather(i);$('#wxb').textContent='天氣：'+WX[i][0]};
+  $('#tod').onclick=()=>{setTod((env.S.ti+1)%TIMES.length);$('#tod').blur()};$('#wxb').onclick=()=>{setWx((env.S.wi+1)%WX.length);$('#wxb').blur()};
+  // 門：靠近時顯示提示，E 或按鈕切換「一直開著」
+  let dk='';function hold(){if(doors.toggle()&&A&&snd)step('h',.5)}
+  function doorTick(dt){const s=robot.S.s,[x,z]=robot.xz(s);for(const[a,b,y]of doors.tick(dt,P,{x,z,y:robot.lev(s),v:robot.S.v},env.S.ti==5)){const d=1-hypot(P.x-a,P.z-b)/9;if(d>0&&abs(P.y-y)<2)step('o',d)}
+    const c=on&&!fly&&!sit?doors.cur:null,t=c?(touch?'':'E　')+(c.held?c.name+'恢復自動開關':'讓'+c.name+'一直開著'):'';if(t!=dk){dk=t;const b=$('#hold');if(t)b.textContent=t;b.hidden=!t;b.setAttribute('aria-pressed',!!c?.held)}}
+  $('#hold').onclick=()=>{hold();$('#hold').blur()};
+  function step(k,v){if(!A||!snd)return;const{a,o,nb}=A,t=a.currentTime,s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=nb;const c={g:[2600,.7,.16,.13],d:[900,.6,.13,.12],w:[240,1.6,.34,.10],c:[420,1.1,.16,.07],r:[700,.8,.2,.1],s:[3000,.5,.2,.42],h:[4600,.7,.07,.2],b:[260,.9,.13,.4],o:[340,.7,.2,.6]}[k]||[900,.6,.12,.1];f.type='bandpass';f.frequency.value=c[0]*(.85+Math.random()*.3);f.Q.value=c[1];g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(c[2]*v,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+c[3]);s.connect(f).connect(g).connect(o);s.start(t,Math.random()*3,.45)}
   $('#snd').onclick=()=>{snd=!snd;$('#snd').textContent=snd?'聲音：開':'聲音：關';$('#snd').setAttribute('aria-pressed',snd);if(A)A.o.gain.setTargetAtTime(snd?.55:0,A.a.currentTime,.08)};
   $('#views').innerHTML=VIEWS.map((v,i)=>`<button type="button" id="v${i}"><kbd>${'1234567890-='[i]}</kbd>${v[0]}</button>`).join('');document.querySelectorAll('#views button').forEach((b,i)=>b.onclick=()=>{go(i);b.blur();menu(false)});
   $('#start').onclick=()=>{on=true;document.body.classList.add('play');if(!A&&snd)audio();else A?.a.resume?.();lock();cv.focus()};
   const best=ratio,QL=[['自動',best,1],['精細',min(devicePixelRatio||1,1.5),0],['流暢',.6,0]];let qi=0;
   $('#qual').onclick=()=>{qi=(qi+1)%3;const q=QL[qi];ratio=q[1];auto.on=!!q[2];auto.prev=0;warm=acc=cnt=0;Q.ao=qi==2?0:1;Q.sm=qi==2?2:4;size();$('#qual').textContent='畫質：'+q[0]};
   // ---- 首次繪製 ----
-  prog(92,'計算日照與樹影');await tick();
+  prog(92,'對照台北的時間與天氣');await Promise.race([env.refresh(),new Promise(r=>setTimeout(r,2500))]);prog(94,'計算日照與樹影');await tick();
   cam.position.set(CAM.x,CAM.y,CAM.z);cam.rotation.set(CAM.pitch,CAM.yaw,0);
-  gl.shadowMap.needsUpdate=true;glO.visible=robot.all.visible=false;cc.update(gl,scene);annex.shot();glO.visible=robot.all.visible=true;draw();
+  env.init();const panes=[glO,...doors.glass],show=v=>{for(const o of panes)o.visible=v;robot.all.visible=v};show(false);cc.update(gl,scene);annex.shot();show(true);probes.push({rt:cRT,cc,hide:[...panes,robot.all]},{...annex.probe,hide:[annex.probe.mi,robot.all]});env.begin();draw();
   prog(100,'');document.body.classList.add('ready');$('#start').disabled=false;go(0);
   let last=performance.now();U.uW.value=reduce?0:1;
   function upd(dt){
@@ -173,15 +173,15 @@ void main(){vec3 k=texture2D(c,v).rgb;
     const ox=P.x,oz=P.z;if(hypot(P.vx,P.vz)>.01)move(P.vx*dt,P.vz*dt);const mv=hypot(P.x-ox,P.z-oz),ob=P.bob;P.bob+=mv*4.3;if(floor(P.bob/PI)!=floor(ob/PI))step(gk,key.s||run?1.2:.8);
     const[g]=ground(P.x,P.z,P.y);if(g>-90)P.y+=clamp(g-P.y,-dt*4,dt*4);if(on)findSeat()}
   function pose(){const v=min(1,hypot(P.vx,P.vz)/1.7),b=reduce||fly?0:v;P.ey=fly||P.ey===undefined||abs(P.ey-P.y)>.6?P.y:lerp(P.ey,P.y,.28);cam.position.set(P.x+cos(P.yaw)*cos(P.bob*.5)*.010*b,P.ey+EYE-P.dh+sin(P.bob)*.018*b,P.z-sin(P.yaw)*cos(P.bob*.5)*.010*b);cam.rotation.set(P.pitch,P.yaw,0);
-    const x=cam.position;U.uIn.value=x.x>-W+.1&&x.x<-.1&&(x.z>-D&&x.z<-REC-.15||x.y<2.7&&x.z>-9.1&&x.z<=-D||x.y>F&&x.y<5.6&&x.x<-4.6&&x.z>-9.1&&x.z<=-D)?1:0;coM.uniforms.ex.value+=((U.uIn.value?1.55:.93)-coM.uniforms.ex.value)*.05}
-  function loop(n){requestAnimationFrame(loop);const raw=n-last;last=n;const dt=min(.05,raw/1000);if(document.hidden||auto.pause)return;if(!reduce)U.uT.value+=dt;upd(dt);robot.tick(dt,{x:P.x,y:P.y,z:P.z,fly});if(!sit&&!mo)nudge(dt);for(const[k,x,z,v]of robot.S.sfx.splice(0)){const d=1-hypot(P.x-x,P.z-z)/10;if(d>0)step(k,v*d*d)}pose();desk.tick(n,cam,robot);draw();
-    if(A&&snd&&A.a.currentTime>A.next){bird();A.next=A.a.currentTime+.8+Math.random()*4.5}
+    const x=cam.position;U.uIn.value=x.x>-W+.1&&x.x<-.1&&(x.z>-D&&x.z<-REC-.15||x.y<2.7&&x.z>-9.1&&x.z<=-D||x.y>F&&x.y<5.6&&x.x<-4.6&&x.z>-9.1&&x.z<=-D)?1:0;coM.uniforms.ex.value+=(env.S.ex[U.uIn.value]-coM.uniforms.ex.value)*.05}
+  function loop(n){requestAnimationFrame(loop);const raw=max(0,n-last);last=n;const dt=min(.05,raw/1000);if(document.hidden||auto.pause)return;if(!reduce)U.uT.value+=dt;upd(dt);doorTick(dt);robot.tick(dt,{x:P.x,y:P.y,z:P.z,fly});if(!sit&&!mo)nudge(dt);for(const[k,x,z,v]of robot.S.sfx.splice(0)){const d=1-hypot(P.x-x,P.z-z)/10;if(d>0)step(k,v*d*d)}pose();const boom=env.tick(dt);if(boom)thunder();ambience(dt);chip();desk.tick(n,cam,robot);draw();
+    if(A&&snd&&A.a.currentTime>A.next){const d=env.S.nt,r=env.S.w.rain;if(d>.75){if(r<.5)cricket();A.next=A.a.currentTime+.5+Math.random()*1.6}else{if(r<.45)bird();A.next=A.a.currentTime+(.8+Math.random()*4.5)*(1+r*4)}}
     // 影格過慢就降解析度；若降了沒變快，還原並停止（避免白白犧牲畫質）
     if(auto.on&&raw<250&&++warm>40){acc+=raw;if(++cnt>=60){const m=acc/cnt;acc=cnt=0;
       if(auto.prev&&m>auto.prev*.93){ratio=auto.last;auto.on=false;size()}
       else if(m>37&&ratio>.62){auto.prev=m;auto.last=ratio;ratio=max(.6,ratio*.82);size();warm=0}
       else auto.prev=0}}}
   requestAnimationFrame(loop);
-  self.__w={robot,SEAT,get sit(){return sit},get mo(){return mo},bot,nudge,setFly,get fly(){return fly},desk,P,cam,scene,gl,go,draw,upd,pose,key,U,Q,TH,pd,ground,move,hit,walkable,COL,SURF,VIEWS,auto,coM,setRatio:r=>{ratio=r;size()},get ratio(){return ratio},start(){on=true;document.body.classList.add('play')}};
+  self.__w={doors,hold,env,setTod,setWx,robot,SEAT,get sit(){return sit},get mo(){return mo},bot,nudge,setFly,get fly(){return fly},desk,P,cam,scene,gl,go,draw,upd,pose,key,U,Q,TH,pd,ground,move,hit,walkable,COL,SURF,VIEWS,auto,coM,setRatio:r=>{ratio=r;size()},get ratio(){return ratio},start(){on=true;document.body.classList.add('play')}};
 }
 boot().catch(e=>{console.error(e);prog(0,'載入時發生錯誤：'+e.message)});

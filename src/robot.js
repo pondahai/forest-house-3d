@@ -1,7 +1,7 @@
 // ============ 山屋管家機器人：模型、繞屋走路、影子 ============
 // 尺寸（公尺）：大腿、小腿、腳踝離地、髖寬、站立髖高、上臂、前臂
 const RB={TH:.42,SH:.41,AN:.08,HW:.09,HIP:.852,UA:.265,FA:.235,CYC:.88,ST:.62,V:.7};
-Object.assign(U,{uRb:{value:Array.from({length:32},()=>new T.Vector4(0,-99,0,.01))},uRbS:{value:SUN},uRbC:{value:new T.Vector4(0,-99,0,1.1)},uRbF1:{value:V(0,-99,0)},uRbF2:{value:V(0,-99,0)}});
+Object.assign(U,{uRb:{value:Array.from({length:32},()=>new T.Vector4(0,-99,0,.01))},uRbS:{value:SUN.clone()},uRbC:{value:new T.Vector4(0,-99,0,1.1)},uRbF1:{value:V(0,-99,0)},uRbF2:{value:V(0,-99,0)}});
 
 // 斷面放樣：每個斷面 [y, 半寬 x, 半深 z, 中心 z, 方圓度]，2 是橢圓，越大越方
 function rbLoft(secs){
