@@ -15,7 +15,17 @@ function indoorUnit(ax,w,a,b,y){const B=(p,q,y0,y1,d0,d1,c)=>ax=='x'?inner.box(p
 function buildHvac(){
   const pale=[.36,.36,.34],grey=[.42,.42,.4],dk=[.03,.032,.034],{x,z}=TURB;
   // ---- 密室排氣：排風扇 → 逆止風門 → 15 公分直管沿後牆上屋頂 → 通風球 ----
-  inner.box(x-.16,x+.16,BF+1.85,BF+2.17,SC.z0,SC.z0+.05,1,grey);for(let i=0;i<7;i++)inner.box(x-.13,x+.13,BF+1.9+i*.034,BF+1.912+i*.034,SC.z0+.05,SC.z0+.056,1,dk);
+  inner.box(x-.16,x+.16,BF+1.85,BF+2.17,SC.z0,SC.z0+.05,1,grey);
+  // 三通：排風扇前接 15 公分三通，左端是可調的室內回風口，右端縮成 10 公分管接到工作檯的抽煙罩
+  {const y=BF+2.01,Z=-8.84,h=-2.95,st=[1,1,1];steel.tube([V(x,y,SC.z0+.05),V(x,y,Z)],[.075,.075],24);steel.tube([V(x-.2,y,Z),V(x+.19,y,Z),V(x+.27,y,Z),V(x+.31,y,Z)],[.078,.078,.052,.052],24);steel.tube([V(x,y,SC.z0+.05),V(x,y,SC.z0+.065)],[.088,.088],24);
+   for(const q of[x-.2,x+.165])metal.tube([V(q,y,Z),V(q+.022,y,Z)],[.081,.081],24);steel.bore([V(x-.2,y,Z),V(x-.14,y,Z)],[.074,.074],24);inner.tube([V(x-.14,y,Z),V(x-.1401,y,Z)],[.075,.0001],24,1,()=>dk);
+   inner.tube([V(x-.199,y,Z),V(x-.2,y,Z),V(x-.212,y,Z),V(x-.2121,y,Z)],[.078,.1,.096,.074],28,1,()=>grey);inner.tube([V(x-.2,y,Z),V(x-.226,y,Z),V(x-.2261,y,Z)],[.03,.058,.0001],28,1,()=>grey);inner.tube([V(x-.2,y,Z),V(x-.1999,y,Z)],[.03,.0001],20,1,()=>grey);metal.tube([V(x-.14,y,Z),V(x-.2,y,Z)],[.004,.004],8);
+   pipeRun(steel,[V(x+.3,y,Z),V(h,y,Z),V(h,y-.2,Z)],.05,st,.11);for(const q of[-4.15,-3.35]){metal.tube([V(q-.012,y,Z),V(q+.012,y,Z)],[.053,.053],20);metal.box(q-.012,q+.012,y-.012,y+.012,SC.z0,Z-.045,1);metal.box(q-.02,q+.02,y-.045,y+.045,SC.z0,SC.z0+.005,1)}
+   // 風門：用不到抽煙罩時關上，全部改抽室內空氣
+   steel.tube([V(-4.52,y,Z),V(-4.42,y,Z)],[.054,.054],24);metal.tube([V(-4.47,y,Z+.05),V(-4.47,y,Z+.07)],[.008,.008],10);inner.box(-4.52,-4.462,y-.005,y+.005,Z+.066,Z+.072,1,[.42,.05,.03]);
+   // 可彎伸縮管與抽煙罩
+   const k=new T.CatmullRomCurve3([V(h,y-.18,Z),V(h,y-.26,Z),V(h,y-.36,Z+.02),V(h,y-.5,Z+.085),V(h,y-.58,Z+.11),V(h,y-.63,Z+.11)]).getPoints(150);steel.tube(k,k.map((_,i)=>i%3==1?.0535:.0485),20,1,()=>[.75,.76,.77]);metal.tube([V(h,y-.185,Z),V(h,y-.205,Z)],[.057,.057],20);
+   lathe(steel,h,y-.77,Z+.11,[[.115,0],[.113,.025],[.05,.09],[.05,.16],[.046,.16],[.046,.088],[.109,.024],[.111,0],[.115,0]],1,1,[1,1,1],32);lathe(inner,h,y-.685,Z+.11,[[0,0],[.05,0]],1,1,dk,20)}
   steel.tube([V(x,-.4,z),V(x,TURB.y-.02,z)],[.075,.075],24);for(const y of[.9,3.5])steel.tube([V(x,y,z),V(x,y+.05,z)],[.079,.079],24);
   for(const y of[.35,2.35,4.4,5.45]){metal.tube([V(x,y,z),V(x,y+.03,z)],[.081,.081],24);metal.box(x-.012,x+.012,y,y+.03,z+.075,-9.23,1);metal.box(x-.04,x+.04,y-.03,y+.06,-9.238,-9.23,1)}
   metal.tube([V(x,.06,z-.07),V(x,.05,z-.1)],[.009,.009],8);steel.tube([V(x,TURB.y-.06,z),V(x,TURB.y,z),V(x,TURB.y+.001,z)],[.1,.1,.001],24);col(x-.09,x+.09,-.3,2.6,z-.09,-9.23);

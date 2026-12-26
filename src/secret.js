@@ -63,13 +63,13 @@ function buildSecret(){
   // ---- 除濕機 ----
   inner.box(-4.0,-3.66,BF+.04,BF+.62,-8.98,-8.7,1,[.4,.4,.38]);for(let i=0;i<8;i++)inner.box(-3.96,-3.7,BF+.34+i*.028,BF+.352+i*.028,-8.7,-8.696,1,dk);for(const x of[-3.97,-3.73])metal.box(x,x+.04,BF,BF+.04,-8.95,-8.73,1);col(-4.0,-3.66,BF,BF+.65,z0,-8.68);
   // ---- 工作檯：螢幕掛牆、右邊角落是電腦 ----
-  const Y=BF+.75,a=-2.9,b=-.68;wood.box(a,b,Y-.04,Y,z0+.01,-8.43,1.5,w1);for(const x of[a+.04,b-.08])for(const z of[z0+.05,-8.51])metal.box(x,x+.04,BF,Y-.04,z,z+.04,1);metal.box(a+.06,b-.06,BF+.1,BF+.13,z0+.055,z0+.08,1);col(a,x1,BF,BF+.95,z0,-8.43);
+  const Y=BF+.75,a=-3.6,b=-.68;wood.box(a,b,Y-.04,Y,z0+.01,-8.43,1.5,w1);for(const x of[a+.04,-2.2,b-.08])for(const z of[z0+.05,-8.51])metal.box(x,x+.04,BF,Y-.04,z,z+.04,1);metal.box(a+.06,b-.06,BF+.1,BF+.13,z0+.055,z0+.08,1);col(a,x1,BF,BF+.95,z0,-8.43);
   metal.box(-2.83,-1.77,BF+1.19,BF+1.81,z0+.012,z0+.05,1);metal.box(-2.4,-2.2,BF+1.4,BF+1.6,z0,z0+.012,1);
   metal.box(-1.34,-1.16,Y,Y+.012,z0+.1,z0+.28,1);metal.box(-1.265,-1.235,Y,Y+.3,z0+.14,z0+.155,1);
   inner.box(-1.46,-1.04,Y,Y+.018,-8.66,-8.53,1,[.05,.052,.055]);for(let r=0;r<4;r++)for(let i=0;i<13;i++)inner.box(-1.45+i*.0308,-1.425+i*.0308,Y+.018,Y+.024,-8.652+r*.03,-8.628+r*.03,1,[.13,.135,.14]);
   metal.box(-.92,-.72,BF+.02,BF+.46,-8.98,-8.56,1);
   // 檯面上的筆記本、筆、檯燈座、馬克杯
-  fabric.box(-2.62,-2.4,Y,Y+.018,-8.72,-8.56,1,[.12,.05,.03]);inner.box(-2.61,-2.41,Y+.004,Y+.015,-8.715,-8.558,1,[.6,.57,.48]);inner.tube([V(-2.36,Y+.006,-8.7),V(-2.33,Y+.006,-8.57)],[.004,.003],8,1,()=>dk);lathe(cer,-1.8,Y,-8.62,[[0,0],[.034,0],[.038,.09],[.034,.09],[.03,.01],[0,.01]],1,1,[.05,.10,.08],18);
+  {const y=BF+.75+.247;fabric.box(-2.42,-2.2,y,y+.018,z0+.03,z0+.19,1,[.12,.05,.03]);inner.box(-2.41,-2.21,y+.004,y+.015,z0+.035,z0+.192,1,[.6,.57,.48]);inner.tube([V(-2.39,y+.022,z0+.15),V(-2.25,y+.022,z0+.12)],[.004,.003],8,1,()=>dk)}buildBench(Y,z0);lathe(cer,-1.57,Y,-8.6,[[0,0],[.034,0],[.038,.09],[.034,.09],[.03,.01],[0,.01]],1,1,[.05,.10,.08],18);
   // 圓凳
   {const x=-1.3,z=-8.12;wood.tube([V(x,BF+.42,z),V(x,BF+.45,z),V(x,BF+.4501,z)],[.16,.16,.001],24,1,()=>w1);metal.tube([V(x,BF+.03,z),V(x,BF+.42,z)],[.02,.02],10);metal.tube([V(x,BF,z),V(x,BF+.03,z),V(x,BF+.0301,z)],[.15,.15,.001],24);seat(x,BF,z,.45,0,.55)}
   // ---- 儲物架：飲用水、罐頭、箱子 ----
@@ -112,11 +112,11 @@ void main(){vec2 k=vec2(v.x*2.,(1.-v.y)*2.),f=fract(k);vec2 u=vec2(f.x,1.-f.y);b
   const G=new T.Group;G.position.set(-1.25,BF+.75+.37,SC.z0+.2);G.rotation.x=-.08;const bez=new T.Mesh(new GB().box(-.39,.39,-.225,.225,-.024,0,1).geo(),M.metal);const s2=new T.Mesh(new T.PlaneGeometry(.76,.428),new T.MeshBasicMaterial({map:desk.tex,color:new T.Color(1.45,1.45,1.45)}));s2.position.z=.0015;G.add(bez,s2);scene.add(G);
   const mo=new T.Mesh(new T.SphereGeometry(1,18,12,0,2*PI,0,PI/2),new T.MeshStandardMaterial({color:0x2a2d2c,roughness:.45,envMapIntensity:.4}));mo.scale.set(.031,.034,.055);mo.position.set(-.94,BF+.754,-8.6);scene.add(mo);
   add(new T.PlaneGeometry(.012,.012),glow(.3,1.4,.6),-.82,BF+.4,-8.559);
-  let next=0,i=0,on=1,ang=0,last=null,warm=0;
+  const bench=benchLive(scene);let next=0,i=0,on=1,ang=0,last=null,warm=0;
   return{CAMS,kwh:()=>kwh,W:0,
     // 功率（瓦）是模擬值：密室的燈與設備、夜間照明、機器人充電
     tick(dt,cam,robot,env){
       on+=((lampOn?1:0)-on)*min(1,dt*9);U.uSec.value=on;lm.color.setRGB(.04+2.2*on,.04+1.9*on,.035+1.4*on);sw.position.y=BF+(lampOn?1.52:1.495);lit.color.setScalar(.10+.75*on);dm.color.setScalar(.06+.66*on);
-      const ch=robot.status().k=='charge',here=inSecret(cam.position.x,cam.position.y,cam.position.z);const w=this.W=90+on*48+U.uLamp.value*420+(ch?260:0);kwh+=w*dt/3.6e6;if(!reduce)ang+=w/1000*1500/3600*2*PI*dt;disc.rotation.y=ang;
-      if(!here){warm=0;return}digits();labels(new Date(env.S.ms+8*HOUR).toISOString().slice(11,19));
+      const ch=robot.status().k=='charge',here=inSecret(cam.position.x,cam.position.y,cam.position.z);const w=this.W=125+on*48+U.uLamp.value*420+(ch?260:0);kwh+=w*dt/3.6e6;if(!reduce)ang+=w/1000*1500/3600*2*PI*dt;disc.rotation.y=ang;
+      if(!here){warm=0;return}bench(dt);digits();labels(new Date(env.S.ms+8*HOUR).toISOString().slice(11,19));
       const n=performance.now();if(n<next)return;next=n+(warm<4?0:reduce?2000:dt>.03?260:130);warm++;const c=CAMS[i++%4],p=sky.position.clone();sky.position.copy(c.cam.position);wall4.visible=false;gl.setRenderTarget(c.rt);gl.render(scene,c.cam);gl.setRenderTarget(null);wall4.visible=true;sky.position.copy(p)}}}

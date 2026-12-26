@@ -8,6 +8,17 @@ function lathe(g,cx,y,cz,pf,sx=1,sz=1,c=[.6,.6,.58],n=26){let prev=null;
   for(let i=0;i<pf.length;i++){const a=pf[max(0,i-1)],b=pf[min(pf.length-1,i+1)],dr=b[0]-a[0],dy=b[1]-a[1],row=[];
     for(let k=0;k<=n;k++){const t=k/n*2*PI,C=cos(t),S=sin(t),N=V(dy*C/sx,-dr,dy*S/sz).normalize();row.push(g.v(cx+C*pf[i][0]*sx,y+pf[i][1],cz+S*pf[i][0]*sz,N.x,N.y,N.z,k/n,pf[i][1],c[0],0,c[1],c[2]))}
     if(prev)for(let k=0;k<n;k++)g.q(prev[k],row[k],row[k+1],prev[k+1]);prev=row}}
+// 掛牆的 ABC 乾粉滅火器：(x,y,z) 是牆面上瓶底的位置，ry 是面向（0 朝 +z）；標示牌的貼圖在 benchLive
+const EXTS=[];
+function powderExt(x,y,z,ry){const M=new T.Matrix4().makeRotationY(ry).setPosition(x,y,z),N=new T.Matrix3().getNormalMatrix(M),dk=[.03,.032,.034],zc=.078,
+  put=(o,f)=>{const g=new GB,n=o.p.length/3;f(g);for(let i=0;i<g.p.length/3;i++){const p=V(g.p[i*3],g.p[i*3+1],g.p[i*3+2]).applyMatrix4(M),q=V(g.n[i*3],g.n[i*3+1],g.n[i*3+2]).applyMatrix3(N);o.v(p.x,p.y,p.z,q.x,q.y,q.z,0,0,g.c[i*3],0,g.c[i*3+1],g.c[i*3+2])}o.i.push(...g.i.map(k=>k+n))};
+  put(inner,g=>{lathe(g,0,0,zc,[[0,0],[.056,0],[.062,.012],[.062,.29],[.052,.335],[.024,.36],[.018,.372],[0,.372]],1,1,[.42,.015,.012],28);
+    g.tube([V(0,.13,zc),V(0,.1301,zc),V(0,.25,zc),V(0,.2501,zc)],[.0615,.0626,.0626,.0615],28,1,()=>[.55,.55,.52]);g.tube([V(0,.2,zc),V(0,.2001,zc),V(0,.226,zc),V(0,.2261,zc)],[.0622,.063,.063,.0622],28,1,()=>[.42,.015,.012]);
+    const h=new T.CatmullRomCurve3([V(.012,.392,zc),V(.05,.392,zc),V(.082,.35,zc),V(.084,.25,zc),V(.078,.17,zc)]).getPoints(26);g.tube(h,h.map(()=>.0062),9,1,()=>dk);g.tube([V(.0781,.185,zc),V(.078,.184,zc),V(.076,.115,zc),V(.076,.1149,zc)],[.001,.0092,.0125,.001],14,1,()=>dk);
+    g.tube([V(0,.392,zc+.016),V(0,.392,zc+.024),V(0,.392,zc+.0241)],[.0135,.0135,.001],20,1,()=>[.5,.5,.48]);g.box(-.009,.009,.393,.3985,zc+.0238,zc+.0246,1,[.03,.32,.06]);g.box(-.0008,.0008,.389,.399,zc+.0244,zc+.025,1,dk);g.tube([V(-.03,.425,zc-.0035),V(-.03,.425,zc+.0035)],[.009,.009],14,1,()=>[.6,.45,.03])});
+  put(steel,g=>{g.tube([V(0,.37,zc),V(0,.408,zc)],[.013,.013],14,1,()=>[1,.8,.4]);g.tube([V(0,.392,zc),V(0,.392,zc+.017)],[.007,.007],10)});
+  put(metal,g=>{g.box(-.011,.011,.405,.412,zc-.02,zc+.075,1);g.box(-.011,.011,.432,.439,zc-.02,zc+.088,1);g.box(-.013,.013,.405,.439,zc-.022,zc-.012,1);g.box(-.024,.024,.29,.40,0,.006,1);g.box(-.008,.008,.375,.385,0,zc-.012,1);g.tube([V(0,.06,zc),V(0,.075,zc)],[.0632,.0632],28);g.box(-.012,.012,.058,.077,0,.02,1)});
+  const c=V(0,0,.078).applyMatrix4(M);col(c.x-.065,c.x+.065,y,y+.45,c.z-.065,c.z+.065);EXTS.push([V(0,.62,.004).applyMatrix4(M),ry])}
 const NARROW=[-7.54,-6.94]; // 廚房通往收納室的窄門
 function buildAnnex(){
   seed(211);
@@ -62,6 +73,8 @@ const r=hx>-3,w=b-a+.03;door(r?'廚房門':'廁所門',[(a+b)/2,0,Z1],[a,b,0,2.0
   metal.tube([V(-6.44,1.2,-7.0+-.62),V(-6.44,1.2,-7.55)],[.001,.001],4);metal.tube([V(-5.6,1.45,Z1-.05),V(-5.0,1.45,Z1-.05)],[.008,.008],8);for(const x of[-5.6,-5.0])metal.box(x-.01,x+.01,1.44,1.46,Z1-.05,Z1,1);
   fabric.box(-5.52,-5.18,.92,1.462,Z1-.068,Z1-.058,1,[.25,.2,.12]);fabric.box(-5.52,-5.18,1.0,1.462,Z1-.042,Z1-.032,1,[.25,.2,.12]);fabric.box(-5.52,-5.18,1.455,1.466,Z1-.068,Z1-.032,1,[.25,.2,.12]);
   fabric.box(-6.2,-5.55,.005,.02,-8.1,-7.72,1,[.1,.12,.09]);
+  // ---- 滅火器：廚房在門把側、離爐台最遠；收納室在竹門進門左側，避開機器人充電座 ----
+  powderExt(-1.62,.58,Z1,PI);powderExt(-4.6,.50,-9.05,PI/2);
   // ---- 廚房 ----
   const Y=.88,T2=.04,bz=-8.42,back=Z0+.2;
   // 櫃體：後側一排，左邊轉角是冰箱
