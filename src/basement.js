@@ -42,7 +42,7 @@ function buildBasement(){
    wood.box(x-1.2,x+1.2,BF+.12,BF+.46,-1.2,-.82,1.5,[.55,.5,.44]);metal.box(x-1.15,x+1.15,BF,BF+.12,-1.15,-.85,1);for(const a of[-.4,.4])metal.box(x+a-.003,x+a+.003,BF+.12,BF+.46,-1.203,-1.199,1);
    metal.box(x-.33,x+.33,BF+.46,BF+.6,-1.12,-.86,1);inner.box(x+.55,x+.95,BF+.46,BF+.53,-1.14,-.86,1,dk);col(x-1.2,x+1.2,BF,BF+.6,-1.2,-.8);
    for(const s of[-1,1]){const c=x+s*1.72;wood.box(c-.14,c+.14,BF+.03,BF+1.12,-1.25,-.92,1,[.5,.45,.4],0,0,1);metal.box(c-.17,c+.17,BF,BF+.03,-1.28,-.89,1);
-     for(const[hy,r]of[[.3,.095],[.55,.095],[.8,.06],[.97,.025]]){const g=[];for(const[rr0,d]of[[r,0],[r,.012],[r*.86,.012],[r*.8,.002],[r*.3,-.012],[.001,-.004]])g.push([rr0,d]);steelDisc(c,BF+hy,-1.25,g)}
+     for(const[hy,r]of[[.3,.095],[.55,.095],[.8,.06],[.97,.025]]){const g=[];for(const q of[[r,0],[r,.012],[r*.86,.012],[r*.86,.012,.07],[r*.74,.004,.07],[r*.72,.004,.04],[r*.3,.0015,.028],[r*.3,.0015,.085],[.001,.006,.1]])g.push(q);steelDisc(c,BF+hy,-1.25,g)}
      col(c-.17,c+.17,BF,BF+1.15,-1.28,-.89)}
    metal.box(-5.95,-5.5,BF+.02,BF+.46,-1.35,-.9,1);col(-5.95,-5.5,BF,BF+.5,-1.35,-.9)}
   // 沙發（面向屋前）、邊桌
@@ -87,7 +87,7 @@ function buildBasement(){
   // 通氣管加高到主機室屋頂以上
   inner.tube([V(-6.8,3.3,-9.0),V(-6.8,6.25,-9.0),V(-6.8,6.35,-9.06),V(-6.8,6.32,-9.16),V(-6.8,6.26,-9.17)],[.038,.038,.038,.038,.038],14,1,()=>[.13,.13,.122]);for(const y of[3.9,5.3])metal.box(-6.85,-6.7,y,y+.02,-9.045,-8.955,1)}
 // 朝 −z 的喇叭單體（同心圓）
-function steelDisc(x,y,z,pf){let prev=null;const n=28;for(const[r,d]of pf){const row=[];for(let k=0;k<=n;k++){const t=k/n*2*PI;row.push(cer.v(x+cos(t)*r,y+sin(t)*r,z-d,cos(t)*.3,sin(t)*.3,-1,0,0,.022,0,.023,.025))}if(prev)for(let k=0;k<n;k++){cer.i.push(prev[k],row[k],prev[k+1],row[k],row[k+1],prev[k+1]);cer.i.push(prev[k],prev[k+1],row[k],row[k],prev[k+1],row[k+1])}prev=row}}
+function steelDisc(x,y,z,pf){let prev=null;const n=28;for(const[r,d,c=.022]of pf){const row=[];for(let k=0;k<=n;k++){const t=k/n*2*PI;row.push(cer.v(x+cos(t)*r,y+sin(t)*r,z-d,cos(t)*.3,sin(t)*.3,-1,0,0,c,0,c*1.03,c*1.1))}if(prev)for(let k=0;k<n;k++){cer.i.push(prev[k],row[k],prev[k+1],row[k],row[k+1],prev[k+1]);cer.i.push(prev[k],prev[k+1],row[k],row[k],prev[k+1],row[k+1])}prev=row}}
 function basementLive(scene){
   const glow=(r,g,b)=>new T.MeshBasicMaterial({color:new T.Color(r,g,b)}),add=(geo,m,x,y,z,ry=0)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.rotation.y=ry;scene.add(o);return o};
   const lm=glow(2.0,1.55,1.0);for(const[x,z]of[[-5.4,-4.9],[-1.4,-4.9],[-1.4,-2.2],[-1.2,-6.0],[-5.71,-5.63]])add(new T.CylinderGeometry(.05,.05,.012,20),lm,x,BC-.005,z);

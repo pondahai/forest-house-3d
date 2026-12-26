@@ -26,6 +26,8 @@ class GB{
       for(let k=0;k<=sides;k++){const t=k/sides*2*PI,cx=cos(t),sy=sin(t),nx=a.x*cx+b.x*sy,ny=a.y*cx+b.y*sy,nz=a.z*cx+b.z*sy,r=rad[i],cc=col(i/(n-1),len),c=typeof cc=='number'?[cc,cc,cc]:cc;row.push(this.v(pts[i].x+nx*r,pts[i].y+ny*r,pts[i].z+nz*r,nx,ny,nz,k/sides*us,len*vs,c[0],wf(i/(n-1)),c[1],c[2]))}
       if(prev)for(let k=0;k<sides;k++)this.q(prev[k],prev[k+1],row[k+1],row[k]);prev=row}
     return this}
+  // 內壁：和 tube 一樣，但面朝裡（燈罩、杯子這類看得到內側的東西）
+  bore(...a){const k=this.i.length,m=this.n.length;this.tube(...a);for(let j=k;j<this.i.length;j+=3)[this.i[j+1],this.i[j+2]]=[this.i[j+2],this.i[j+1]];for(let j=m;j<this.n.length;j++)this.n[j]*=-1;return this}
   // 沿中線展開的葉片帶；fold 為葉面 V 形摺角
   strip(pts,wid,side,cell,{fold=0,c0=.45,c1=1,w0=0,w1=1,u0=0,u1=1,ny=.35,tint=[1,1,1]}={}){
     const n=pts.length;let prev=null;
@@ -166,7 +168,9 @@ function buildHouse(){
   // 門內角落的矮凳：天黑或下雨時，機器人把還拿在手上的花灑放在這裡
   wood.box(-.65,-.36,.47,.5,-1.2,-.9,1.5,W1);for(const x of[-.63,-.4])for(const z of[-1.18,-.95])metal.box(x,x+.025,0,.47,z,z+.025,1);col(-.65,-.36,0,.5,-1.2,-.9);
   fabric.box(-3.9,-2.2,.1,.4,-5.35,-4.55,1,[.17,.18,.165]);fabric.box(-3.9,-2.2,.4,.78,-5.35,-5.13,1,[.16,.17,.155]);fabric.box(-3.9,-3.7,.4,.58,-5.35,-4.55,1,[.16,.17,.155]);fabric.box(-2.4,-2.2,.4,.58,-5.35,-4.55,1,[.16,.17,.155]);col(-3.95,-2.15,0,.8,-5.4,-4.5);for(const x of[-3.38,-2.72])seat(x,0,-4.82,.4,PI,.75,true);
-  metal.box(-5.355,-5.345,1.95,2.94,-1.505,-1.495,1);metal.tube([V(-5.35,1.75,-1.5),V(-5.35,1.92,-1.5),V(-5.35,1.97,-1.5)],[.2,.07,.02],16);
+  metal.box(-5.355,-5.345,1.95,2.94,-1.505,-1.495,1);metal.tube([V(-5.35,1.75,-1.5),V(-5.35,1.92,-1.5),V(-5.35,1.97,-1.5)],[.2,.07,.02],32);
+  // 吊燈內側：白色內壁、燈罩下緣、燈座
+  inner.bore([V(-5.35,1.75,-1.5),V(-5.35,1.914,-1.5),V(-5.35,1.958,-1.5)],[.195,.067,.012],32,1,()=>[.62,.605,.57]);metal.tube([V(-5.35,1.7502,-1.5),V(-5.35,1.75,-1.5)],[.2,.195],32);metal.tube([V(-5.35,1.96,-1.5),V(-5.35,1.835,-1.5)],[.021,.021],18);
   // 二樓：床、書架、書桌
   // 床頭靠右側實牆，書架在後牆小窗下
   wood.box(-2.42,-.4,F,F+.24,-4.75,-3.05,1.5,W1);wood.box(-.4,-.355,F,F+1.02,-4.8,-3.0,1.5,W1);

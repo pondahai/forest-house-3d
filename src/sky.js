@@ -71,9 +71,9 @@ void main(){float q=uT/(.32+.2*sd.w)+sd.z*7.,id=floor(q);t=fract(q);vec2 r=fract
   const o2=new T.Mesh(h,m2);o2.frustumCulled=false;o2.renderOrder=961;o2.visible=false;scene.add(o2);
   return(k,col,wx,wz)=>{const on=k>.02&&!reduce;o.visible=o2.visible=on;if(!on)return;g.instanceCount=floor(N*min(1,k));h.instanceCount=floor(N2*min(1,k));un.c.value.set(...col);un.w.value.set(wx,wz)}}
 // 燈具：天黑後亮起的吸頂燈、吊燈、檯燈與門廊燈（照亮範圍寫在 materials.js 的 lampL）
-function lampsLive(scene){const m=new T.MeshBasicMaterial({color:0}),add=(g,x,y,z)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);scene.add(o)},d=new T.CylinderGeometry(.06,.06,.012,24),b=new T.SphereGeometry(.045,16,12);
+function lampsLive(scene){const m=new T.MeshBasicMaterial({color:0}),mb=m.clone(),add=(g,x,y,z)=>{const o=new T.Mesh(g,g==d?m:mb);o.position.set(x,y,z);scene.add(o)},d=new T.CylinderGeometry(.06,.06,.012,24),b=new T.SphereGeometry(.045,16,12);
   for(const[x,z]of[[-3.6,-2.6],[-1.6,-2.3],[-1.6,-4.6]])add(d,x,2.934,z);for(const[x,z]of[[-5.4,-2.6],[-3.4,-3.6],[-1.4,-2.2]])add(d,x,H-.306,z);add(d,-1.39,2.544,-.1);add(b,-5.35,1.8,-1.5);const q=new T.SphereGeometry(.028,12,10);add(q,-3.125,F+.74+.385,-1.19);
-  return k=>m.color.setRGB(.10+2.5*k,.10+1.95*k,.095+1.2*k)}
+  return k=>{m.color.setRGB(.10+2.5*k,.10+1.95*k,.095+1.2*k);mb.color.setRGB(.24+2.36*k,.235+1.8*k,.215+1.08*k)}}
 
 function skyLive(gl,scene,X,probes){
   const hemi=new T.HemisphereLight(0,0,1),sun=new T.DirectionalLight(0,1),mat=skyMat(X),q=mat.uniforms;X.sky.generateMipmaps=false;X.sky.minFilter=T.LinearFilter;
