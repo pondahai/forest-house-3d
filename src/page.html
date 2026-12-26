@@ -59,6 +59,11 @@ kbd{font:inherit;opacity:.65;margin-right:7px}
 #hold{position:fixed;left:50%;top:58%;transform:translateX(-50%);min-height:44px;padding:0 16px;border:0;border-radius:4px;background:var(--sh);color:var(--ink);font:inherit;font-size:15px;cursor:pointer}#hold[hidden],body:not(.play) #hold,#hud.off~#hold,.touch #hud.open~#hold{display:none}#hold[aria-pressed=true]{background:var(--leaf);color:#18220f}
 #shut{position:fixed;left:50%;top:calc(58% + 52px);transform:translateX(-50%);min-height:44px;padding:0 16px;border:0;border-radius:4px;background:var(--sh);color:var(--ink);font:inherit;font-size:15px;cursor:pointer}#shut[hidden],body:not(.play) #shut,#hud.off~#shut,.touch #hud.open~#shut{display:none}
 #sit{position:fixed;left:50%;bottom:calc(210px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:10px 16px;border-radius:4px;background:var(--sh);font-size:15px;opacity:0;transition:opacity .4s;pointer-events:none}.touch #sit{bottom:calc(172px + env(safe-area-inset-bottom))}.play.sit #sit{opacity:1}#hud.off~#sit{visibility:hidden}
+#read{position:fixed;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom));display:none;flex-direction:column;align-items:center;gap:6px;pointer-events:none}.play.read #read{display:flex}
+#read div{display:flex;gap:6px;align-items:stretch;max-width:calc(100% - 16px);pointer-events:auto}#read p{margin:0;padding:0 14px;display:flex;gap:12px;align-items:center;justify-content:center;background:rgba(14,22,14,.82);border-radius:4px;font-size:15px;line-height:1.3}#read b{font-weight:600}#read span{font-variant-numeric:tabular-nums}
+#read button{font:inherit;font-size:14px;min-height:44px;padding:0 13px;border:0;border-radius:4px;background:rgba(14,22,14,.82);color:var(--ink);cursor:pointer;white-space:nowrap}#read button:hover{background:#0e160e}#read button:disabled{opacity:.45;cursor:default}#read small{font-size:13px;color:var(--dim);background:rgba(14,22,14,.82);border-radius:4px;padding:2px 10px}
+.read :is(#hud,#wx,#dot,#joy,#run,.ud,#hold,#shut,#sit){display:none!important}
+@media(max-width:480px){#read div{flex-wrap:wrap;justify-content:center}#read p{order:-1;flex:1 0 100%;min-height:36px}}
 @media(max-width:760px){body:not(.touch) #views{flex-wrap:nowrap;overflow-x:auto;width:100%}#views button{flex:none}kbd,#help{display:none}#opt{flex-wrap:wrap}}
 </style>
 </head>
@@ -72,16 +77,18 @@ kbd{font:inherit;opacity:.65;margin-right:7px}
 <div id="mode" role="group" aria-label="操作方式"><button type="button" id="mk">電腦操作</button><button type="button" id="mt">手機操作</button></div>
 <button id="start" type="button" disabled>開始漫步</button>
 </div></section>
-<div id="hud"><button id="menu" type="button" aria-expanded="false">選單</button><div id="views"></div><div id="help"><span class="w">WASD 走動　Shift 快走　E 門保持開著　F 自由模式</span><span class="a">WASD 飛行　E 上升　Q 下降　Shift 加速　F 回到步行</span>　Esc 放開滑鼠　H 隱藏介面</div><div id="opt"><button id="fly" type="button" aria-pressed="false">自由模式：關</button><button id="tod" type="button">時間：台北現在</button><button id="wxb" type="button">天氣：台北現在</button><button id="qual" type="button">畫質：自動</button><button id="snd" type="button" aria-pressed="true">聲音：開</button><button id="ctl" type="button">操作：電腦</button><button id="full" type="button" hidden>全螢幕</button></div></div>
+<div id="hud"><button id="menu" type="button" aria-expanded="false">選單</button><div id="views"></div><div id="help"><span class="w">WASD 走動　Shift 快走　E 門保持開著、看書櫃的圖冊　F 自由模式</span><span class="a">WASD 飛行　E 上升　Q 下降　Shift 加速　F 回到步行</span>　Esc 放開滑鼠　H 隱藏介面</div><div id="opt"><button id="fly" type="button" aria-pressed="false">自由模式：關</button><button id="tod" type="button">時間：台北現在</button><button id="wxb" type="button">天氣：台北現在</button><button id="qual" type="button">畫質：自動</button><button id="snd" type="button" aria-pressed="true">聲音：開</button><button id="ctl" type="button">操作：電腦</button><button id="full" type="button" hidden>全螢幕</button></div></div>
 <div id="wx"><b></b><span></span><a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></div>
 <div id="sit" role="status"></div>
 <button id="hold" type="button" hidden aria-pressed="false"></button>
 <button id="shut" type="button" hidden></button>
+<div id="read"><div><button id="rp" type="button" aria-label="上一張">上一張</button><p role="status"><b id="rt"></b><span id="rn"></span></p><button id="rx" type="button" aria-label="下一張">下一張</button><button id="rc" type="button">收回書櫃</button></div><small><span class="k">移動滑鼠看各處　滾輪縮放　A／D 翻頁　E 收回</span><span class="t">單指移動　雙指縮放</span></small></div>
 <div id="joy" aria-hidden="true"><i></i></div>
 <button id="run" type="button" aria-pressed="false">快走</button>
 <button id="up" class="ud" type="button">上升</button>
 <button id="down" class="ud" type="button">下降</button>
 <script id="manifest" type="application/json">/*MANIFEST*/</script>
+<script id="plans" type="application/json">/*PLANS*/</script>
 <script id="pack" type="text/plain">/*PACK*/</script>
 <script>/*THREE*/</script>
 <script>

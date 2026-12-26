@@ -17,7 +17,7 @@ function doorsLive(scene,M,glM,bamM,gl){
     // P 是人；r 是機器人的位置，走動時才會觸發感應。keep 為真時前門與兩側拉門保持打開（原圖光線）。回傳需要播放的聲音位置
     tick(dt,P,r,keep,busy){const snd=[];let bd=2.1;cur=null;
       for(const d of DOORS){const dx=P.x-d.c.x,dz=P.z-d.c.z,q=hypot(dx,dz),lv=abs(P.y-d.c.y)<1.5,rq=abs(r.y-d.c.y)<1.5?hypot(r.x-d.c.x,r.z-d.c.z):99;
-        if(d.manual){const e=q-3-.6*(-sin(P.yaw)*(d.c.x-P.x)-cos(P.yaw)*(d.c.z-P.z))/(q+.05);if(lv&&q<d.r&&e<bd&&(!d.zone||P.x>d.zone[0]&&P.x<d.zone[1])){bd=e;cur=d}if(d.held&&d.away&&!busy&&(!lv||q>d.away))d.held=false}
+        if(d.manual){const e=q-3-.6*(-sin(P.yaw)*(d.c.x-P.x)-cos(P.yaw)*(d.c.z-P.z))/(q+.05);if(lv&&q<d.r&&e<bd&&(!d.plans||sin(P.yaw)*dx+cos(P.yaw)*dz>.35*q)&&(!d.zone||P.x>d.zone[0]&&P.x<d.zone[1])){bd=e;cur=d}if(d.held&&d.away&&!busy&&(!lv||q>d.away))d.held=false}
         else if(lv&&q<min(bd,d.r??9)){bd=q;cur=d}
         const near=d.manual?false:d.r?lv&&q<(d.near?d.r+.3:d.r):lv&&q<(d.near?2.35:1.9)||rq<.65||r.v>.05&&rq<(d.near?1.9:1.5);if(near)d.wait=1;else d.wait=max(0,d.wait-dt);d.near=near;
         const want=d.held||near||d.wait>0||keep&&d.ext&&d.c.z>-6?1:0;if(want==d.o)continue;

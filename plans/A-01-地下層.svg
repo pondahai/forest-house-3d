@@ -1,0 +1,234 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="297mm" height="420mm" viewBox="0 0 297 420"><title>A-01 地下層平面圖</title><style>text{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;fill:#1f2a2c;text-anchor:middle}
+.T{font-size:7px;font-weight:700;text-anchor:start}.T2{font-size:3.4px;text-anchor:start;fill:#55625f}.h{font-size:3.6px;font-weight:700;text-anchor:start}.nt{font-size:2.9px;text-anchor:start}.e{text-anchor:end!important}
+.r{font-size:4.2px;font-weight:700}.s{font-size:2.5px;fill:#55625f}.l{font-size:2.3px;fill:#3f4c4a}.n{font-size:2.5px}.lv{font-size:2.7px;text-anchor:start}.xt{font-size:1.8px;fill:#fff}
+.r,.s,.l,.lv{paint-order:stroke;stroke:#fff;stroke-width:.9px;stroke-linejoin:round}
+.w{fill:#3b4644;stroke:#3b4644;stroke-width:.06}.g{fill:#fff;stroke:#1f2a2c;stroke-width:.25}.hi{stroke-dasharray:1.2 .7}.gl{stroke:#2b7a94;stroke-width:.4}
+.f{fill:#fff;stroke:#5f6e6b;stroke-width:.22}.f2{fill:#e6eae7;stroke:#5f6e6b;stroke-width:.22}.t{stroke:#5f6e6b;stroke-width:.2;fill:none}.o{fill:none;stroke:#5f6e6b;stroke-width:.25;stroke-dasharray:1.4 .8}
+.pl{fill:none;stroke:#5d8a5f;stroke-width:.22}.path{fill:none;stroke:#efece3;stroke-linejoin:round;stroke-linecap:round}.dk{fill:#f7f1e7;stroke:#a08a69;stroke-width:.25}.dkl{stroke:#d5c5a9;stroke-width:.15}.sb{fill:#eef0ee;stroke:#8b9794;stroke-width:.25}.rl{stroke:#1f2a2c;stroke-width:.35;fill:none}
+.arc{fill:none;stroke:#1f2a2c;stroke-width:.18}.dl{stroke:#1f2a2c;stroke-width:.6}.sl{fill:#1f2a2c}.op{fill:none;stroke:#1f2a2c;stroke-width:.2;stroke-dasharray:.8 .5}.a{fill:none;stroke:#1f2a2c;stroke-width:.3}.brk{fill:none;stroke:#1f2a2c;stroke-width:.35}
+.d{stroke:#55625f;stroke-width:.18}.e{stroke:#55625f;stroke-width:.18}text.e{stroke:none}.k{stroke:#1f2a2c;stroke-width:.35;fill:none}.ex{fill:#c5281c}.cl{stroke:#c5281c;stroke-width:.6}.cm{font-size:3.6px;font-weight:700;fill:#c5281c}</style><defs><pattern id="so" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3" height="3" fill="#f1ebdf"/><path d="M0 0V3" stroke="#cbbb9d" stroke-width=".35"/></pattern><marker id="ar" viewBox="0 0 6 6" refX="5.4" refY="3" markerWidth="2.6" markerHeight="2.6" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 .6L6 3L0 5.4Z" fill="#1f2a2c"/></marker><clipPath id="site"><rect x="37" y="50" width="227" height="286"/></clipPath></defs><rect width="297" height="420" fill="#fff"/>
+<text class="T" x="18" y="20">地下層平面圖</text>
+<text class="T2" x="18" y="27">山林清水模小屋　竣工平面圖</text>
+<text class="T e" x="279" y="20">A-01</text>
+<text class="T2 e" x="279" y="27">比例 1:50（A3 直式）　尺寸單位：公分</text>
+<line class="k" x1="18" y1="31" x2="279" y2="31"/>
+<line class="k" x1="18" y1="368" x2="279" y2="368"/>
+<text class="h" x="18" y="374.5">說明</text>
+<text class="nt" x="18" y="380">地坪高程 −2.90 m，樓板底 −0.30 m，室內淨高 2.60 m。</text>
+<text class="nt" x="18" y="384.4">視聽室左牆高窗離地 1.80～2.50 m，外側是下坡，可採光通風。</text>
+<text class="nt" x="18" y="388.8">密室有兩個出入口：樓梯下收納室後牆的暗門，以及通往屋外收納室的爬梯。</text>
+<text class="nt" x="18" y="393.2">樓梯從一樓往下 15 階，踏面深 26 cm、每階高 19.3 cm。</text>
+<text class="nt" x="18" y="397.6">薄型吊隱機藏在樓梯下收納室天花板，與密室各走各的通風管。</text>
+<text class="h" x="199" y="374.5">圖例</text>
+<rect x="199" y="401" width="20" height="1.6" fill="#1f2a2c" stroke="#1f2a2c" stroke-width=".2"/>
+<rect x="219" y="401" width="20" height="1.6" fill="#fff" stroke="#1f2a2c" stroke-width=".2"/>
+<rect x="239" y="401" width="20" height="1.6" fill="#1f2a2c" stroke="#1f2a2c" stroke-width=".2"/>
+<rect x="259" y="401" width="20" height="1.6" fill="#fff" stroke="#1f2a2c" stroke-width=".2"/>
+<text class="n" x="199" y="400">0</text>
+<text class="n" x="219" y="400">1</text>
+<text class="n" x="239" y="400">2</text>
+<text class="n" x="259" y="400">3</text>
+<text class="n" x="279" y="400">4 m</text>
+<rect class="w" x="199" y="378" width="9" height="3"/><rect class="g" x="199" y="383.5" width="9" height="3"/><line class="gl" x1="199" x2="208" y1="385" y2="385"/><rect class="o" x="199" y="389" width="9" height="3"/><circle class="ex" cx="245" cy="379.5" r="1.4"/><text class="xt" x="245" y="380.15">滅</text><rect class="sl op" x="241" y="384.4" width="8" height="1.3"/>
+<text class="nt" x="210" y="380.5">清水模牆</text>
+<text class="nt" x="210" y="386">窗</text>
+<text class="nt" x="210" y="391.5">上方或下方物件</text>
+<text class="nt" x="251" y="380.5">滅火器</text>
+<text class="nt" x="251" y="386">拉門開啟位置</text>
+<text class="nt" x="18" y="410">依 3D 場景的實際尺寸繪製，供瀏覽與設計參考，不能作為施工或建築申請用圖。</text>
+<text class="nt e" x="279" y="410">2026-12-26</text>
+<rect class="w" x="225" y="147.4" width="7" height="136.6"/>
+<rect class="w" x="95" y="268" width="130" height="6"/>
+<rect class="w" x="95" y="153.4" width="6" height="44.6"/>
+<rect class="w" x="95" y="260" width="6" height="8"/>
+<rect class="w" x="95" y="147.4" width="17" height="6"/>
+<rect class="w" x="128" y="147.4" width="97" height="6"/>
+<rect class="w" x="98" y="99.4" width="4" height="48"/>
+<rect class="w" x="102" y="99.4" width="34" height="4"/>
+<rect class="w" x="219" y="99.4" width="3" height="48"/>
+<rect class="w" x="168" y="99.4" width="51" height="4"/>
+<rect class="w" x="101" y="174" width="2.6" height="2"/>
+<rect class="w" x="118.4" y="174" width="75.6" height="2"/>
+<rect class="w" x="136" y="99.4" width="32" height="4"/>
+<rect class="g hi" x="95" y="198" width="6" height="62"/>
+<line class="gl" x1="98" y1="198" x2="98" y2="260"/>
+<path class="arc" d="M118.6 173.6A15.2 15.2 0 0 0 103.4 158.4"/>
+<line class="dl" x1="103.4" y1="173.6" x2="103.4" y2="158.4"/>
+<path class="arc" d="M127.96 151.8A15.96 15.96 0 0 0 112 135.84"/>
+<line class="dl" x1="112" y1="151.8" x2="112" y2="135.84"/>
+<rect class="f2" x="175.4" y="103.6" width="21.2" height="0.8"/>
+<rect class="o" x="132" y="194" width="63" height="55"/>
+<rect class="sl" x="136" y="267.2" width="55.2" height="0.8"/>
+<rect class="f" x="139.6" y="260" width="48" height="7.2"/>
+<text class="l" x="163.6" y="264.4">矮櫃、銀幕</text>
+<rect class="f2" x="126.4" y="259" width="5.6" height="6.6"/>
+<rect class="f2" x="195.2" y="259" width="5.6" height="6.6"/>
+<text class="l" x="198" y="256.4">喇叭</text>
+<text class="l" x="131" y="255.6" style="text-anchor:start">喇叭</text>
+<rect class="f2" x="113" y="257" width="9" height="9"/>
+<text class="l" x="117.6" y="262.4">低音</text>
+<rect class="f" x="140" y="191.6" width="47" height="19.2" rx="1"/>
+<rect class="f2" x="140" y="191.6" width="47" height="4.4"/>
+<rect class="f" x="140" y="196" width="3.6" height="14.8"/>
+<rect class="f" x="183.4" y="196" width="3.6" height="14.8"/>
+<line class="t" x1="156.87" y1="196" x2="156.87" y2="210.8"/>
+<line class="t" x1="170.13" y1="196" x2="170.13" y2="210.8"/>
+<text class="l" x="163.6" y="205">三人沙發</text>
+<rect class="f" x="155" y="222" width="17" height="10"/>
+<text class="l" x="163.6" y="227.8">茶几</text>
+<rect class="o" x="159.6" y="181" width="8" height="6.4"/>
+<text class="l" x="163.6" y="184.8">投影機</text>
+<rect class="f" x="216.4" y="203" width="7.8" height="34"/>
+<circle class="f" cx="220" cy="216" r="3"/>
+<text class="l" x="209" y="221">唱片櫃</text>
+<text class="l" x="209" y="223.9">唱盤</text>
+<text class="r" x="163.6" y="241.6">視聽室</text>
+<text class="s" x="163.6" y="245.2">6.20 × 4.60 m　28.5 m²</text>
+<line class="t" x1="192.8" y1="154" x2="192.8" y2="174"/>
+<line class="t" x1="187.6" y1="154" x2="187.6" y2="174"/>
+<line class="t" x1="182.4" y1="154" x2="182.4" y2="174"/>
+<line class="t" x1="177.2" y1="154" x2="177.2" y2="174"/>
+<line class="t" x1="172" y1="154" x2="172" y2="174"/>
+<line class="t" x1="166.8" y1="154" x2="166.8" y2="174"/>
+<line class="t" x1="192.8" y1="174" x2="166" y2="174"/>
+<path class="brk" d="M167.2 152.8L165.4 162L166.8 163.4L162.8 164.6L164.2 166L162.4 175.2"/>
+<path class="a" marker-end="url(#ar)" d="M197 164L170 164"/>
+<text class="l" x="203" y="164.6">上 15 階</text>
+<rect class="f" x="131" y="166" width="8" height="7"/>
+<text class="l" x="135" y="170.2">除濕機</text>
+<rect class="f" x="152" y="154.4" width="10" height="9.2"/>
+<rect class="f" x="153" y="164.8" width="8.6" height="8.2"/>
+<text class="l" x="157" y="164.2">儲物箱</text>
+<rect class="o" x="129" y="153.4" width="20" height="4.4"/>
+<text class="l" x="139" y="156.2">層板</text>
+<rect class="o" x="102.4" y="157" width="14" height="11"/>
+<text class="l" x="137.6" y="161.6">樓梯下收納室</text>
+<text class="l" x="109.4" y="160.4">吊隱機</text>
+<rect class="f" x="102.4" y="103.8" width="37.6" height="15.6"/>
+<rect class="f2" x="103.4" y="105.8" width="7" height="11" rx="1"/>
+<line class="t" x1="121" y1="103.8" x2="121" y2="119.4"/>
+<text class="l" x="128" y="112">臥榻</text>
+<rect class="f" x="152" y="104.4" width="6.8" height="5.6"/>
+<text class="l" x="155.4" y="113">除濕機</text>
+<rect class="f" x="160" y="103.6" width="58.4" height="11.8"/>
+<rect class="f2" x="166" y="109.6" width="15" height="5.2"/>
+<text class="l" x="174" y="112.6">電子工作台</text>
+<rect class="f2" x="191" y="107" width="7" height="4.6"/>
+<text class="l" x="194.6" y="109.8">筆電</text>
+<text class="l" x="211" y="109.8">電腦</text>
+<circle class="f" cx="206" cy="121.6" r="3.2"/>
+<text class="l" x="206" y="127.4">圓凳</text>
+<rect class="f" x="183" y="140" width="34.6" height="7.2"/>
+<text class="l" x="200.4" y="144.4">儲物架</text>
+<circle class="f2" cx="142.6" cy="145" r="0.6"/>
+<circle class="f2" cx="151.4" cy="145" r="0.6"/>
+<line class="rl" x1="142.6" y1="145" x2="151.4" y2="145"/>
+<rect class="o" x="141" y="134" width="12" height="12"/>
+<text class="l" x="147" y="140">爬梯</text>
+<text class="l" x="147" y="142.9">往收納室</text>
+<circle class="o" cx="131.6" cy="105" r="1.5"/>
+<circle class="ex" cx="130.9" cy="145.52" r="1.4"/>
+<text class="xt" x="130.9" y="146.17">滅</text>
+<text class="r" x="180" y="131">密室</text>
+<text class="s" x="180" y="134.6">5.85 × 2.20 m　12.9 m²</text>
+<text class="l" x="119.6" y="155.6">暗門</text>
+<path class="k" d="M105 189l-1.6 -2.2h3.2zM103.4 186.8h13"/>
+<text class="lv" x="107.4" y="185.9">FL −2.90</text>
+<text class="l" x="83" y="229">高窗</text>
+<text class="l" x="163.6" y="287">屋前</text>
+<text class="l" x="163.6" y="89">屋後</text>
+<text class="l" x="68" y="206">下坡側</text>
+<line class="cl" x1="147" y1="89" x2="147" y2="98"/>
+<line class="cl" x1="147" y1="282" x2="147" y2="291"/>
+<line class="cl" x1="85" y1="164" x2="94" y2="164"/>
+<line class="cl" x1="233" y1="164" x2="242" y2="164"/>
+<path class="k" d="M147 89l0 0"/><path d="M147 86.6v4.8l-4.2 -2.4z" fill="#c5281c"/>
+<text class="cm" x="149.8" y="90">A</text>
+<path class="k" d="M147 291l0 0"/><path d="M147 288.6v4.8l-4.2 -2.4z" fill="#c5281c"/>
+<text class="cm" x="149.8" y="292">A</text>
+<path class="k" d="M85 164l0 0"/><path d="M82.6 164h4.8l-2.4 -4.2z" fill="#c5281c"/>
+<text class="cm" x="85" y="167.6">B</text>
+<path class="k" d="M242 164l0 0"/><path d="M239.6 164h4.8l-2.4 -4.2z" fill="#c5281c"/>
+<text class="cm" x="242" y="167.6">B</text>
+<line class="d" x1="96.5" y1="85.4" x2="223.5" y2="85.4"/>
+<line class="e" x1="98" y1="84" x2="98" y2="86.8"/>
+<line class="k" x1="97.1" y1="86.3" x2="98.9" y2="84.5"/>
+<line class="e" x1="102" y1="84" x2="102" y2="86.8"/>
+<line class="k" x1="101.1" y1="86.3" x2="102.9" y2="84.5"/>
+<text class="n" x="100" y="82">20</text>
+<line class="e" x1="219" y1="84" x2="219" y2="86.8"/>
+<line class="k" x1="218.1" y1="86.3" x2="219.9" y2="84.5"/>
+<text class="n" x="160.5" y="84.3">585</text>
+<line class="e" x1="222" y1="84" x2="222" y2="86.8"/>
+<line class="k" x1="221.1" y1="86.3" x2="222.9" y2="84.5"/>
+<text class="n" x="220.5" y="82">15</text>
+<line class="d" x1="96.5" y1="78.4" x2="223.5" y2="78.4"/>
+<line class="e" x1="98" y1="77" x2="98" y2="79.8"/>
+<line class="k" x1="97.1" y1="79.3" x2="98.9" y2="77.5"/>
+<line class="e" x1="222" y1="77" x2="222" y2="79.8"/>
+<line class="k" x1="221.1" y1="79.3" x2="222.9" y2="77.5"/>
+<text class="n" x="160" y="77.3">620</text>
+<line class="d" x1="93.5" y1="296" x2="233.5" y2="296"/>
+<line class="e" x1="95" y1="294.6" x2="95" y2="297.4"/>
+<line class="k" x1="94.1" y1="296.9" x2="95.9" y2="295.1"/>
+<line class="e" x1="101" y1="294.6" x2="101" y2="297.4"/>
+<line class="k" x1="100.1" y1="296.9" x2="101.9" y2="295.1"/>
+<text class="n" x="98" y="292.6">30</text>
+<line class="e" x1="225" y1="294.6" x2="225" y2="297.4"/>
+<line class="k" x1="224.1" y1="296.9" x2="225.9" y2="295.1"/>
+<text class="n" x="163" y="294.9">620</text>
+<line class="e" x1="232" y1="294.6" x2="232" y2="297.4"/>
+<line class="k" x1="231.1" y1="296.9" x2="232.9" y2="295.1"/>
+<text class="n" x="228.5" y="294.9">35</text>
+<line class="d" x1="93.5" y1="303" x2="233.5" y2="303"/>
+<line class="e" x1="95" y1="301.6" x2="95" y2="304.4"/>
+<line class="k" x1="94.1" y1="303.9" x2="95.9" y2="302.1"/>
+<line class="e" x1="232" y1="301.6" x2="232" y2="304.4"/>
+<line class="k" x1="231.1" y1="303.9" x2="232.9" y2="302.1"/>
+<text class="n" x="163.5" y="301.9">685</text>
+<line class="d" x1="59" y1="145.9" x2="59" y2="275.5"/>
+<line class="e" x1="57.6" y1="147.4" x2="60.4" y2="147.4"/>
+<line class="k" x1="58.1" y1="148.3" x2="59.9" y2="146.5"/>
+<line class="e" x1="57.6" y1="176" x2="60.4" y2="176"/>
+<line class="k" x1="58.1" y1="176.9" x2="59.9" y2="175.1"/>
+<text class="n" x="57.9" y="161.7" transform="rotate(-90 57.9 161.7)">143</text>
+<line class="e" x1="57.6" y1="198" x2="60.4" y2="198"/>
+<line class="k" x1="58.1" y1="198.9" x2="59.9" y2="197.1"/>
+<text class="n" x="57.9" y="187" transform="rotate(-90 57.9 187)">110</text>
+<line class="e" x1="57.6" y1="260" x2="60.4" y2="260"/>
+<line class="k" x1="58.1" y1="260.9" x2="59.9" y2="259.1"/>
+<text class="n" x="57.9" y="229" transform="rotate(-90 57.9 229)">310</text>
+<line class="e" x1="57.6" y1="274" x2="60.4" y2="274"/>
+<line class="k" x1="58.1" y1="274.9" x2="59.9" y2="273.1"/>
+<text class="n" x="57.9" y="267" transform="rotate(-90 57.9 267)">70</text>
+<line class="d" x1="51" y1="97.9" x2="51" y2="275.5"/>
+<line class="e" x1="49.6" y1="99.4" x2="52.4" y2="99.4"/>
+<line class="k" x1="50.1" y1="100.3" x2="51.9" y2="98.5"/>
+<line class="e" x1="49.6" y1="147.4" x2="52.4" y2="147.4"/>
+<line class="k" x1="50.1" y1="148.3" x2="51.9" y2="146.5"/>
+<text class="n" x="49.9" y="123.4" transform="rotate(-90 49.9 123.4)">240</text>
+<line class="e" x1="49.6" y1="274" x2="52.4" y2="274"/>
+<line class="k" x1="50.1" y1="274.9" x2="51.9" y2="273.1"/>
+<text class="n" x="49.9" y="210.7" transform="rotate(-90 49.9 210.7)">633</text>
+<line class="d" x1="250" y1="97.9" x2="250" y2="275.5"/>
+<line class="e" x1="248.6" y1="99.4" x2="251.4" y2="99.4"/>
+<line class="k" x1="249.1" y1="100.3" x2="250.9" y2="98.5"/>
+<line class="e" x1="248.6" y1="103.4" x2="251.4" y2="103.4"/>
+<line class="k" x1="249.1" y1="104.3" x2="250.9" y2="102.5"/>
+<text class="n" x="246.6" y="101.4" transform="rotate(-90 246.6 101.4)">20</text>
+<line class="e" x1="248.6" y1="147.4" x2="251.4" y2="147.4"/>
+<line class="k" x1="249.1" y1="148.3" x2="250.9" y2="146.5"/>
+<text class="n" x="248.9" y="125.4" transform="rotate(-90 248.9 125.4)">220</text>
+<line class="e" x1="248.6" y1="153.4" x2="251.4" y2="153.4"/>
+<line class="k" x1="249.1" y1="154.3" x2="250.9" y2="152.5"/>
+<text class="n" x="246.6" y="150.4" transform="rotate(-90 246.6 150.4)">30</text>
+<line class="e" x1="248.6" y1="174" x2="251.4" y2="174"/>
+<line class="k" x1="249.1" y1="174.9" x2="250.9" y2="173.1"/>
+<text class="n" x="248.9" y="163.7" transform="rotate(-90 248.9 163.7)">103</text>
+<line class="e" x1="248.6" y1="268" x2="251.4" y2="268"/>
+<line class="k" x1="249.1" y1="268.9" x2="250.9" y2="267.1"/>
+<text class="n" x="248.9" y="221" transform="rotate(-90 248.9 221)">470</text>
+<line class="e" x1="248.6" y1="274" x2="251.4" y2="274"/>
+<line class="k" x1="249.1" y1="274.9" x2="250.9" y2="273.1"/>
+<text class="n" x="248.9" y="271" transform="rotate(-90 248.9 271)">30</text>
+</svg>

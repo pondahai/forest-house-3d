@@ -52,16 +52,17 @@ void main(){float z=lz(texture2D(d,v).x);if(z>160.){gl_FragColor=vec4(1.);return
  float a=1.-o/w*1.25;gl_FragColor=vec4(vec3(mix(clamp(a,0.,1.),1.,smoothstep(60.,160.,z))),1.);}`,{N:'.07',F:'3600.'});
   const brM=sm({c:u1(),px:u1(new T.Vector2)},`varying vec2 v;uniform sampler2D c;uniform vec2 px;void main(){vec3 s=vec3(0.);for(int i=0;i<4;i++)for(int j=0;j<4;j++)s+=min(texture2D(c,v+(vec2(i,j)-1.5)*px*2.).rgb,vec3(4.));s/=16.;gl_FragColor=vec4(s,1.);}`);
   const blM=sm({c:u1(),px:u1(new T.Vector2)},`varying vec2 v;uniform sampler2D c;uniform vec2 px;void main(){vec3 s=vec3(0.);float w=0.;for(int i=-7;i<=7;i++){float g=exp(-float(i*i)/22.);s+=texture2D(c,v+float(i)*px).rgb*g;w+=g;}gl_FragColor=vec4(s/w,1.);}`);
-  const coM=sm({c:u1(),a:u1(),b:u1(),d:u1(),px:u1(new T.Vector2),ap:u1(new T.Vector2),ao:u1(1),t:U.uT,ex:u1(.93)},`varying vec2 v;uniform sampler2D c,a,b,d;uniform vec2 px,ap;uniform float ao,t,ex;${NF}
+  const coM=sm({c:u1(),a:u1(),b:u1(),d:u1(),px:u1(new T.Vector2),ap:u1(new T.Vector2),ao:u1(1),t:U.uT,ex:u1(.93),rd:u1(0)},`varying vec2 v;uniform sampler2D c,a,b,d;uniform vec2 px,ap;uniform float ao,t,ex,rd;${NF}
 vec3 tm(vec3 x){x*=.62;return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 void main(){vec3 k=texture2D(c,v).rgb;
  if(ao>.5){float z=lz(texture2D(d,v).x),s=0.,w=0.;for(int i=0;i<4;i++)for(int j=0;j<4;j++){vec2 q=v+(vec2(i,j)-1.5)*ap;float zz=lz(texture2D(d,q).x);float g=.02+exp(-abs(zz-z)/(z*.02+.03));s+=texture2D(a,q).r*g;w+=g;}float o=s/w;k*=mix(vec3(o),pow(vec3(o),vec3(.82,.9,1.)),.6);}
- vec3 bl=texture2D(b,v).rgb;k=mix(k,bl,.055)+max(bl-1.1,0.)*.05;k*=ex;
+ vec3 bl=texture2D(b,v).rgb;k=mix(k,bl,.055)+max(bl-1.1,0.)*.05;k=mix(k,bl,rd);k*=ex*(1.-.62*rd);
  k=tm(k);float l=dot(k,vec3(.3,.6,.1));k=mix(vec3(l),k,.86);k=pow(k,vec3(.4545));
  k=mix(k,k*k*(3.-2.*k),.46);k+=vec3(-.006,.0,.010)*(1.-l);k*=vec3(1.008,1.,.99);
  vec2 q=v-.5;k*=1.-dot(q,q)*.42;float n=fract(sin(dot(gl_FragCoord.xy+fract(t)*61.,vec2(12.9898,78.233)))*43758.5453)-.5;k+=n*.014;gl_FragColor=vec4(k,1.);}`,{N:'.07',F:'3600.'});
   const auto={on:true};let warm=0,acc=0,cnt=0;let rt,aoT,b1,b2,slow=/Intel|UHD|Iris|Adreno|Mali|PowerVR|Swift/i.test((()=>{const g=gl.getContext(),e=g.getExtension('WEBGL_debug_renderer_info');return e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):''})()),ratio=min(devicePixelRatio||1,1.5,sqrt((slow?.8e6:2.6e6)/(innerWidth*innerHeight))),Q={ao:1,sm:4};const hf={type:T.HalfFloatType,depthBuffer:false};
-  function size(){const w=innerWidth,h=innerHeight;gl.setPixelRatio(ratio);gl.setSize(w,h,false);const pw=max(2,floor(w*ratio)),ph=max(2,floor(h*ratio));for(const r of[rt,aoT,b1,b2])r?.dispose();rt?.depthTexture?.dispose();
+  const paper=()=>plans?.busy?max(ratio,min(devicePixelRatio||1,2)):ratio;let plans=null;
+  function size(){const w=innerWidth,h=innerHeight;gl.setPixelRatio(paper());gl.setSize(w,h,false);const pw=max(2,floor(w*ratio)),ph=max(2,floor(h*ratio));for(const r of[rt,aoT,b1,b2])r?.dispose();rt?.depthTexture?.dispose();
     rt=new T.WebGLRenderTarget(pw,ph,{type:T.HalfFloatType,samples:Q.sm,depthTexture:new T.DepthTexture(pw,ph,T.UnsignedIntType)});aoT=new T.WebGLRenderTarget(pw>>1,ph>>1,{depthBuffer:false});b1=new T.WebGLRenderTarget(pw>>3,ph>>3,hf);b2=new T.WebGLRenderTarget(pw>>3,ph>>3,hf);
     cam.aspect=w/h;cam.fov=w/h<1?74:CAM.fov;cam.updateProjectionMatrix()}
   const pass=(m,t)=>{quad.material=m;gl.setRenderTarget(t);gl.render(qs,qc)};
@@ -69,7 +70,7 @@ void main(){vec3 k=texture2D(c,v).rgb;
     sky.position.copy(cam.position);gl.setRenderTarget(rt);gl.render(scene,cam);const w=rt.width,h=rt.height;
     if(Q.ao){aoM.uniforms.d.value=rt.depthTexture;aoM.uniforms.px.value.set(1/w,1/h);aoM.uniforms.k.value=h*.5/Math.tan(cam.fov*PI/360);pass(aoM,aoT)}
     brM.uniforms.c.value=rt.texture;brM.uniforms.px.value.set(1/w,1/h);pass(brM,b1);blM.uniforms.c.value=b1.texture;blM.uniforms.px.value.set(1/b1.width,0);pass(blM,b2);blM.uniforms.c.value=b2.texture;blM.uniforms.px.value.set(0,1/b1.height);pass(blM,b1);
-    const q=coM.uniforms;q.c.value=rt.texture;q.a.value=aoT.texture;q.b.value=b1.texture;q.d.value=rt.depthTexture;q.ap.value.set(2/w,2/h);q.ao.value=Q.ao;pass(coM,null)}
+    const q=coM.uniforms;q.c.value=rt.texture;q.a.value=aoT.texture;q.b.value=b1.texture;q.d.value=rt.depthTexture;q.ap.value.set(2/w,2/h);q.ao.value=Q.ao;q.rd.value=plans?.busy?plans.S.dim:0;pass(coM,null);plans?.draw()}
   size();addEventListener('resize',size);
   // ---- 玩家 ----
   const EYE=1.65,P={x:CAM.x,z:CAM.z,y:CAM.y-EYE,yaw:CAM.yaw,pitch:CAM.pitch,dh:0,vx:0,vz:0,bob:0};let gk='g';
@@ -93,7 +94,7 @@ void main(){vec3 k=texture2D(c,v).rgb;
       if(!walkable(x,z)){const p=pd(x,z),d=p[0]-LIM;let ok=0;if(d<.3){const l=hypot(p[4]-x,p[5]-z)||1;let a=x+(p[4]-x)/l*d,b=z+(p[5]-z)/l*d;[a,b]=resolve(a,b);if(walkable(a,b)){x=a;z=b;ok=1}}
         if(!ok){if(walkable(x,P.z)&&!hit(x,P.z,P.y))z=P.z;else if(walkable(P.x,z)&&!hit(P.x,z,P.y))x=P.x;else return}}
       if(hit(x,z,P.y))return;if(bot.on&&!bot.free){const d=hypot(x-bot.x,z-bot.z);if(d<BOT-1e-3&&d<hypot(P.x-bot.x,P.z-bot.z)-1e-6){bot.touch=true;return}}P.x=x;P.z=z;const[g,k]=ground(x,z,P.y);if(g>-90){P.y+=clamp(g-P.y,-.05,.05);gk=k||(pd(x,z)[3]>.5?'g':'d')}}}
-  const robot=robotLive(scene,ground),doors=doorsLive(scene,M,glM,bamM,gl),secret=secretLive(scene,desk,sky,gl,M),hvac=hvacLive(scene);
+  const robot=robotLive(scene,ground),doors=doorsLive(scene,M,glM,bamM,gl),secret=secretLive(scene,desk,sky,gl,M),hvac=hvacLive(scene);plans=plansLive(scene,cam,gl);
   const VIEWS=[['照片視角',CAM.x,CAM.z,CAM.y-EYE,CAM.yaw,CAM.pitch],['門前棧板',-.2,2.0,0,.28,.10],['一樓客廳',-1.75,-3.5,0,.95,-.04],['二樓陽台',-8.65,-.55,F,1.22,-.03],['屋下小徑',-11.0,1.0,-1.8,-.95,.20],['屋後山徑',1.35,-6.6,.2,2.95,.12],['二樓書桌',-2.6,-1.86,F,PI,-.56],['廚房',-.95,-7.02,0,.82,-.2],['廁所',-6.2,-7.02,0,-1.02,-.36],['視聽室',-1.75,-5.05,BF,PI-.5,-.1],['AI 主機室',-6.3,-7.0,F,-.62,-.2],['收納室',-3.9,-10.86,0,PI+.07,-.2]];
   // ---- 坐下：朝椅子走近就自動坐下；放開方向後再按一次任意方向就起身。離開夠遠之前，同一張椅子不會再次觸發 ----
   let sit=null,mo=null,idle=false,from=[0,0],tip=0;
@@ -128,13 +129,24 @@ void main(){vec3 k=texture2D(c,v).rgb;
   function setFly(v){if(v==fly)return;fly=v;cl=null;P.y-=P.dh;unsit();P.vx=P.vy=P.vz=P.bob=0;for(const k of['u','d'])key[k]=0;if(!v)land();for(const m of backHill)m.visible=v;document.body.classList.toggle('fly',v);const b=$('#fly');b.setAttribute('aria-pressed',v);b.textContent='自由模式：'+(v?'開':'關');$('#run').textContent=v?'加速':'快走'}
   // ---- 輸入 ----
   const key={},K={KeyW:'f',ArrowUp:'f',KeyS:'b',ArrowDown:'b',KeyA:'l',ArrowLeft:'l',KeyD:'r',ArrowRight:'r',ShiftLeft:'s',ShiftRight:'s',KeyE:'u',Space:'u',KeyQ:'d',KeyC:'d'};let on=false,joy=[0,0];
-  addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(e.code=='KeyR'&&on&&!e.repeat){shutHatch();return}if(e.code=='KeyE'&&on&&!fly){if(!e.repeat)hold();return}if(K[e.code]){if(!on||!fly&&/[ud]/.test(K[e.code]))return;key[K[e.code]]=1;e.preventDefault()}else if(/^Digit\d$/.test(e.code)&&on)go((+e.code[5]+9)%10);else if(e.code=='Minus'&&on)go(10);else if(e.code=='Equal'&&on)go(11);else if(e.code=='KeyF'&&on){if(!e.repeat)setFly(!fly)}else if(e.code=='KeyM')$('#snd').click();else if(e.code=='KeyH')$('#hud').classList.toggle('off')});
+  addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(plans.busy&&e.code!='KeyM'){readKey(e);return}if(e.code=='KeyR'&&on&&!e.repeat){shutHatch();return}if(e.code=='KeyE'&&on&&!fly){if(!e.repeat)hold();return}if(K[e.code]){if(!on||!fly&&/[ud]/.test(K[e.code]))return;key[K[e.code]]=1;e.preventDefault()}else if(/^Digit\d$/.test(e.code)&&on)go((+e.code[5]+9)%10);else if(e.code=='Minus'&&on)go(10);else if(e.code=='Equal'&&on)go(11);else if(e.code=='KeyF'&&on){if(!e.repeat)setFly(!fly)}else if(e.code=='KeyM')$('#snd').click();else if(e.code=='KeyH')$('#hud').classList.toggle('off')});
   addEventListener('keyup',e=>{if(K[e.code])key[K[e.code]]=0});addEventListener('blur',()=>{for(const k in key)key[k]=0});
   const cv=$('#view'),look=(dx,dy,s)=>{P.yaw-=dx*s;P.pitch=clamp(P.pitch-dy*s,-1.45,1.45)};
-  addEventListener('mousemove',e=>{if(document.pointerLockElement==cv&&abs(e.movementX)<250)look(e.movementX,e.movementY,.0021)});
+  addEventListener('mousemove',e=>{if(plans.busy){if(touch)return;if(document.pointerLockElement==cv){if(abs(e.movementX)<250)plans.pan(e.movementX,e.movementY)}else plans.aim(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);return}if(document.pointerLockElement==cv&&abs(e.movementX)<250)look(e.movementX,e.movementY,.0021)});
   const lock=()=>{if(touch)return;try{const r=cv.requestPointerLock?.();r?.catch?.(()=>{})}catch(e){}};
-  let drag=null;cv.addEventListener('pointerdown',e=>{if(!on||drag)return;menu(false);if(e.pointerType=='mouse'&&document.pointerLockElement!=cv)lock();drag={id:e.pointerId,x:e.clientX,y:e.clientY};try{cv.setPointerCapture(e.pointerId)}catch(e){}});
+  let drag=null;cv.addEventListener('pointerdown',e=>{if(plans.busy)return;if(!on||drag)return;menu(false);if(e.pointerType=='mouse'&&document.pointerLockElement!=cv)lock();drag={id:e.pointerId,x:e.clientX,y:e.clientY};try{cv.setPointerCapture(e.pointerId)}catch(e){}});
   cv.addEventListener('pointermove',e=>{if(drag&&e.pointerId==drag.id&&document.pointerLockElement!=cv){look(e.clientX-drag.x,e.clientY-drag.y,.0042);drag.x=e.clientX;drag.y=e.clientY}});for(const n of['pointerup','pointercancel'])cv.addEventListener(n,e=>{if(drag&&e.pointerId==drag.id)drag=null});
+  // ---- 看圖：滑鼠移動視線、滾輪縮放、A／D 翻頁；手機單指移動、雙指縮放 ----
+  const flap=d=>{if(plans.turn(d))step('p',.6)},shutPlans=()=>{plans.close();drag=null;tips.clear()},tips=new Map;
+  function openPlans(){for(const k in key)key[k]=0;P.vx=P.vz=0;joy=[0,0];kn.style.transform='';jid=null;drag=null;menu(false);plans.open();gl.setPixelRatio(paper());gl.setSize(innerWidth,innerHeight,false)}
+  function readKey(e){const c=e.code;if(/^(KeyE|Escape)$/.test(c)){if(!e.repeat)shutPlans()}else if(/^(KeyD|ArrowRight|PageDown|Space)$/.test(c)){if(!e.repeat)flap(1)}else if(/^(KeyA|ArrowLeft|PageUp)$/.test(c)){if(!e.repeat)flap(-1)}else if(/^(KeyW|ArrowUp|Equal|NumpadAdd)$/.test(c))plans.zoom(1.15);else if(/^(KeyS|ArrowDown|Minus|NumpadSubtract)$/.test(c))plans.zoom(1/1.15);else return;e.preventDefault()}
+  addEventListener('wheel',e=>{if(!plans.busy)return;e.preventDefault();plans.zoom(Math.exp(-clamp(e.deltaY*(e.deltaMode==1?33:1),-240,240)*.0016))},{passive:false});
+  // 按 Esc 時瀏覽器會先放開滑鼠，收不到按鍵，所以改看滑鼠是否被放開
+  document.addEventListener('pointerlockchange',()=>{if(plans.busy&&!document.pointerLockElement)shutPlans()});
+  cv.addEventListener('pointerdown',e=>{if(!plans.busy||e.pointerType=='mouse'&&!touch)return;tips.set(e.pointerId,[e.clientX,e.clientY]);try{cv.setPointerCapture(e.pointerId)}catch(x){}});
+  cv.addEventListener('pointermove',e=>{const o=tips.get(e.pointerId);if(!o||!plans.busy)return;const n=[e.clientX,e.clientY],q=[...tips].find(([k])=>k!=e.pointerId)?.[1];if(q){const a=hypot(o[0]-q[0],o[1]-q[1]),b=hypot(n[0]-q[0],n[1]-q[1]);if(a>8)plans.zoom(b/a)}const k=q?.5:1;plans.pan((o[0]-n[0])*k,(o[1]-n[1])*k);tips.set(e.pointerId,n)});
+  for(const n of['pointerup','pointercancel'])cv.addEventListener(n,e=>tips.delete(e.pointerId));
+  $('#rp').onclick=()=>{flap(-1);$('#rp').blur()};$('#rx').onclick=()=>{flap(1);$('#rx').blur()};$('#rc').onclick=()=>{shutPlans();$('#rc').blur()};
   $('#fly').onclick=()=>{setFly(!fly);$('#fly').blur();menu(false)};
   for(const[s,k]of[['#up','u'],['#down','d']]){const b=$(s);b.addEventListener('pointerdown',e=>{key[k]=1;try{b.setPointerCapture(e.pointerId)}catch(x){}});for(const n of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,()=>key[k]=0)}
   const jb=$('#joy'),kn=$('#joy i');let jid=null;const jm=e=>{const r=jb.getBoundingClientRect();let x=(e.clientX-r.left)/r.width*2-1,y=(e.clientY-r.top)/r.height*2-1;const l=max(1,hypot(x,y));x/=l;y/=l;joy=[x,y];kn.style.transform=`translate(${x*34}px,${y*34}px)`};
@@ -154,7 +166,8 @@ void main(){vec3 k=texture2D(c,v).rgb;
   const setTod=i=>{env.setTime(i);$('#tod').textContent='時間：'+TIMES[i][0];$('#wxb').disabled=i==5},setWx=i=>{env.setWeather(i);$('#wxb').textContent='天氣：'+WX[i][0]};
   $('#tod').onclick=()=>{setTod((env.S.ti+1)%TIMES.length);$('#tod').blur()};$('#wxb').onclick=()=>{setWx((env.S.wi+1)%WX.length);$('#wxb').blur()};
   // 門：靠近時顯示提示，E 或按鈕切換「一直開著」
-  let dk='';function hold(){const c=doors.cur;if(!c||cl||sit||fly)return;
+  let dk='';function hold(){const c=doors.cur;if(!c||cl||sit||fly||plans.busy)return;
+    if(c.plans)return openPlans();
     if(c.ladder)return climb(true);if(c==hatchD&&c.held){if(c.o>.95)climb(false);return}
     if(c.light&&c.held){lampOn=!lampOn;step('h',.7);return}
     if(c==hatchD&&P.x>HATCH.x0-.3&&P.x<HATCH.x1+.3&&P.z>HATCH.z0-.3){const side=P.x>HATCH.x1-.05;glide(side?-3.67:LAD.top[0],side?-7.2:LAD.top[1],0,P.yaw,P.pitch,.35)}
@@ -162,9 +175,9 @@ void main(){vec3 k=texture2D(c,v).rgb;
   // 暗蓋開著時 E 是爬下去，所以另外用 R 或第二顆按鈕關上
   const canShut=()=>on&&!fly&&!sit&&!cl&&doors.cur==hatchD&&hatchD.held;
   function shutHatch(){if(!canShut())return;hatchD.held=false;if(A&&snd)step('h',.5)}
-  const ask=c=>c.ladder?'爬上收納室':c==hatchD&&c.held?'爬下密室':c.light&&c.held?(lampOn?'關掉密室的燈':'打開密室的燈'):c.manual?(c.verb||['打開','關上'])[c.held?1:0]+c.name:c.held?c.name+'恢復自動開關':'讓'+c.name+'一直開著';
+  const ask=c=>c.plans?'看竣工圖冊':c.ladder?'爬上收納室':c==hatchD&&c.held?'爬下密室':c.light&&c.held?(lampOn?'關掉密室的燈':'打開密室的燈'):c.manual?(c.verb||['打開','關上'])[c.held?1:0]+c.name:c.held?c.name+'恢復自動開關':'讓'+c.name+'一直開著';
   function doorTick(dt){const s=robot.S.s,[x,z]=robot.xz(s);for(const[a,b,y]of doors.tick(dt,P,{x,z,y:robot.lev(s),v:robot.S.v},env.S.ti==5,!!cl)){const d=1-hypot(P.x-a,P.z-b)/9;if(d>0&&abs(P.y-y)<2)step('o',d)}
-    const c=on&&!fly&&!sit&&!cl?doors.cur:null,t=c?(touch?'':'E　')+ask(c):'';$('#shut').hidden=!canShut();if(t!=dk){dk=t;$('#shut').textContent=(touch?'':'R　')+'關上地板暗蓋';const b=$('#hold');if(t)b.textContent=t;b.hidden=!t;b.setAttribute('aria-pressed',!!c?.held&&!c.manual)}}
+    const c=on&&!fly&&!sit&&!cl&&!plans.busy?doors.cur:null,t=c?(touch?'':'E　')+ask(c):'';$('#shut').hidden=!canShut();if(t!=dk){dk=t;$('#shut').textContent=(touch?'':'R　')+'關上地板暗蓋';const b=$('#hold');if(t)b.textContent=t;b.hidden=!t;b.setAttribute('aria-pressed',!!c?.held&&!c.manual)}}
   $('#shut').onclick=()=>{shutHatch();$('#shut').blur()};
   $('#hold').onclick=()=>{hold();$('#hold').blur()};
   function step(k,v){if(!A||!snd)return;const{a,o,nb}=A,t=a.currentTime,s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=nb;const c={g:[2600,.7,.16,.13],d:[900,.6,.13,.12],w:[240,1.6,.34,.10],c:[420,1.1,.16,.07],r:[700,.8,.2,.1],s:[3000,.5,.2,.42],h:[4600,.7,.07,.2],b:[260,.9,.13,.4],p:[3400,.6,.28,.09],o:[340,.7,.2,.6]}[k]||[900,.6,.12,.1];f.type='bandpass';f.frequency.value=c[0]*(.85+Math.random()*.3);f.Q.value=c[1];g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(c[2]*v,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+c[3]);s.connect(f).connect(g).connect(o);s.start(t,Math.random()*3,.45)}
@@ -180,6 +193,7 @@ void main(){vec3 k=texture2D(c,v).rgb;
   prog(100,'');document.body.classList.add('ready');$('#start').disabled=false;go(0);
   let last=performance.now();U.uW.value=reduce?0:1;
   function upd(dt){
+    if(plans.busy)return;
     if(fly){const f=on?(key.f?1:0)-(key.b?1:0)-joy[1]:0,r=on?(key.r?1:0)-(key.l?1:0)+joy[0]:0,h=on?(key.u?1:0)-(key.d?1:0):0,sn=sin(P.yaw),cs=cos(P.yaw),cp=cos(P.pitch),sp=key.s||run?14:5,k=1-exp(-dt*5);
       const x=-sn*cp*f+cs*r,y=sin(P.pitch)*f+h,z=-cs*cp*f-sn*r,l=max(1,hypot(x,y,z));P.vx+=(x/l*sp-P.vx)*k;P.vy+=(y/l*sp-P.vy)*k;P.vz+=(z/l*sp-P.vz)*k;soar(P.vx*dt,P.vy*dt,P.vz*dt);return}
     const f=(key.f?1:0)-(key.b?1:0)-joy[1],r=(key.r?1:0)-(key.l?1:0)+joy[0],l=max(1,hypot(f,r)),sp=key.s||run?3.4:1.75,sn=sin(P.yaw),cs=cos(P.yaw);
@@ -189,7 +203,7 @@ void main(){vec3 k=texture2D(c,v).rgb;
     const[g]=ground(P.x,P.z,P.y);if(g>-90)P.y+=clamp(g-P.y,-dt*4,dt*4);if(on)findSeat()}
   function pose(){const v=min(1,hypot(P.vx,P.vz)/1.7),b=reduce||fly?0:v;P.ey=fly||P.ey===undefined||abs(P.ey-P.y)>.6?P.y:lerp(P.ey,P.y,.28);cam.position.set(P.x+cos(P.yaw)*cos(P.bob*.5)*.010*b,P.ey+EYE-P.dh+sin(P.bob)*.018*b,P.z-sin(P.yaw)*cos(P.bob*.5)*.010*b);cam.rotation.set(P.pitch,P.yaw,0);
     const x=cam.position;U.uIn.value=x.x>-W+.1&&x.x<-.1&&(x.z>-D&&x.z<-REC-.15||x.y<2.7&&x.z>-9.1&&x.z<=-D||x.y>F&&x.y<5.6&&x.x<-4.6&&x.z>-9.1&&x.z<=-D)?1:0;coM.uniforms.ex.value+=(env.S.ex[U.uIn.value]-coM.uniforms.ex.value)*.05}
-  function loop(n){requestAnimationFrame(loop);const raw=max(0,n-last);last=n;const dt=min(.05,raw/1000);if(document.hidden||auto.pause)return;if(!reduce)U.uT.value+=dt;upd(dt);doorTick(dt);{const e=env.S,h=robot.S.home,dark=e.nt>(h?.3:.5),wet=e.w.rain>(h?.04:.08),home=e.ti!=5&&(dark||wet);robot.tick(dt,{x:P.x,y:P.y,z:P.z,fly,eye:EYE+P.dh,home,why:home?dark?'night':'rain':null})}if(!sit&&!mo&&!cl)nudge(dt);for(const[k,x,z,v]of robot.S.sfx.splice(0)){const d=1-hypot(P.x-x,P.z-z)/10;if(d>0)step(k,v*d*d)}pose();const boom=env.tick(dt);if(boom)thunder();ambience(dt);chip();desk.tick(n,cam,robot);secret.tick(dt,cam,robot,env);hvac.tick(dt,env);draw();
+  function loop(n){requestAnimationFrame(loop);const raw=max(0,n-last);last=n;const dt=min(.05,raw/1000);if(document.hidden||auto.pause)return;if(!reduce)U.uT.value+=dt;upd(dt);doorTick(dt);{const e=env.S,h=robot.S.home,dark=e.nt>(h?.3:.5),wet=e.w.rain>(h?.04:.08),home=e.ti!=5&&(dark||wet);robot.tick(dt,{x:P.x,y:P.y,z:P.z,fly,eye:EYE+P.dh,home,why:home?dark?'night':'rain':null})}if(!sit&&!mo&&!cl&&!plans.busy)nudge(dt);for(const[k,x,z,v]of robot.S.sfx.splice(0)){const d=1-hypot(P.x-x,P.z-z)/10;if(d>0)step(k,v*d*d)}pose();const boom=env.tick(dt);if(boom)thunder();ambience(dt);chip();desk.tick(n,cam,robot);secret.tick(dt,cam,robot,env);hvac.tick(dt,env);if(plans.busy){const s=plans.tick(dt);if(s)step(s,.7);if(!plans.busy){gl.setPixelRatio(ratio);gl.setSize(innerWidth,innerHeight,false)}}draw();
     if(A&&snd&&A.a.currentTime>A.next){const d=env.S.nt,r=env.S.w.rain;if(d>.75){if(r<.5)cricket();A.next=A.a.currentTime+.5+Math.random()*1.6}else{if(r<.45)bird();A.next=A.a.currentTime+(.8+Math.random()*4.5)*(1+r*4)}}
     // 影格過慢就降解析度；若降了沒變快，還原並停止（避免白白犧牲畫質）
     if(auto.on&&raw<250&&++warm>40){acc+=raw;if(++cnt>=60){const m=acc/cnt;acc=cnt=0;
@@ -197,6 +211,6 @@ void main(){vec3 k=texture2D(c,v).rgb;
       else if(m>37&&ratio>.62){auto.prev=m;auto.last=ratio;ratio=max(.6,ratio*.82);size();warm=0}
       else auto.prev=0}}}
   requestAnimationFrame(loop);
-  self.__w={doors,hold,secret,climb,get cl(){return cl},get lampOn(){return lampOn},env,setTod,setWx,robot,SEAT,get sit(){return sit},get mo(){return mo},bot,nudge,setFly,get fly(){return fly},desk,P,cam,scene,gl,go,draw,upd,pose,key,U,Q,TH,pd,ground,move,hit,walkable,COL,SURF,VIEWS,auto,coM,setRatio:r=>{ratio=r;size()},get ratio(){return ratio},start(){on=true;document.body.classList.add('play')}};
+  self.__w={plans,openPlans,shutPlans,doors,hold,secret,climb,get cl(){return cl},get lampOn(){return lampOn},env,setTod,setWx,robot,SEAT,get sit(){return sit},get mo(){return mo},bot,nudge,setFly,get fly(){return fly},desk,P,cam,scene,gl,go,draw,upd,pose,key,U,Q,TH,pd,ground,move,hit,walkable,COL,SURF,VIEWS,auto,coM,setRatio:r=>{ratio=r;size()},get ratio(){return ratio},start(){on=true;document.body.classList.add('play')}};
 }
 boot().catch(e=>{console.error(e);prog(0,'載入時發生錯誤：'+e.message)});
