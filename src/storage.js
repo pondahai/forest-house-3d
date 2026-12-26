@@ -17,7 +17,8 @@ function buildStorage(){
     for(let j=0;j<ny;j++)rib(nx+1,k=>[clamp(x0+(k-.5)*px,x0,x1),y0+(j+.5)*py,-up(k-1,j)*.0032],py*.46,0)};
 
   // ---- 地坪 ----
-  conc.box(X0,X1,-.5,0,-9.42,ZB);surf(X0,X1,-9.42,ZB,0,'c');
+  {const{x0:a,x1:b,z0:p,z1:q}=HATCH;conc.box(X0,a,-.3,0,-9.42,ZB);conc.box(b,X1,-.3,0,-9.42,ZB);conc.box(a,b,-.3,0,-9.42,p);conc.box(a,b,-.3,0,q,ZB)} // 中間留給密室爬梯的洞
+  surf(X0,X1,-9.42,ZB,0,'c');
   // ---- 門框：兩柱、門楣，上方留通風竹柵 ----
   for(const x of[X0+.032,X1-.032])pole(bam,V(x,0,ZF),V(x,2.69,ZF),.03);
   for(const y of[DH+.075,2.6]){pole(bam,V(X0+.01,y,ZF-.035),V(X1-.01,y,ZF-.035),.025);for(const x of[X0+.032,X1-.032])lash(bam,V(x,y,ZF-.01),'y',.044,4)}
@@ -49,7 +50,7 @@ function buildStorage(){
    for(const d of[.2,.33]){for(const s of[-1,1]){const p=[];for(let i=0;i<=32;i++){const t=(i-16)/16,a=t*.55;p.push(V(x+.012+s*(i%4<2?1:-1)*.005,y0+d*cos(a),z+d*sin(a)+t*.012))}bam.tube(p,p.map(()=>.004),5,1,()=>[.30,.19,.07])}}
    lash(bam,V(x+.004,y0+.02,z),'y',.024,5);for(const s of[-1,1])peg(1.12,z+s*.03)}
   // 畚斗（綠漆鐵皮、木柄）
-  {const z=-7.58,x=X0+.05,g=[.035,.10,.055],hw=.155,q=(...p)=>{const n=p[1].clone().sub(p[0]).cross(p[2].clone().sub(p[0])).normalize();bam.q(...p.map(v=>bam.v(v.x,v.y,v.z,n.x,n.y,n.z,0,0,g[0],0,g[1],g[2])))};
+  {const z=-7.72,x=X0+.05,g=[.035,.10,.055],hw=.155,q=(...p)=>{const n=p[1].clone().sub(p[0]).cross(p[2].clone().sub(p[0])).normalize();bam.q(...p.map(v=>bam.v(v.x,v.y,v.z,n.x,n.y,n.z,0,0,g[0],0,g[1],g[2])))};
    const bk=x,mt=x+.27,h=.12;q(V(bk,.012,z+hw),V(mt,.004,z+hw+.02),V(mt,.004,z-hw-.02),V(bk,.012,z-hw));q(V(bk,.012,z+hw),V(bk,.012,z-hw),V(bk,h,z-hw),V(bk,h,z+hw));
    for(const s of[-1,1])q(V(bk,.012,z+s*hw),V(mt,.004,z+s*(hw+.02)),V(mt,.02,z+s*(hw+.02)),V(bk,h,z+s*hw));
    q(V(bk,h,z+hw),V(bk,h,z-hw),V(bk+.09,h,z-hw),V(bk+.09,h,z+hw));
@@ -60,7 +61,7 @@ function buildStorage(){
   const pail=(g,x,z,r,h,c,a)=>{lathe(g,x,0,z,[[0,.012],[r*.72,.012],[r*.74,0],[r*.76,.012],[r*.84,h*.4],[r*.855,h*.42],[r*.86,h*.45],[r*.98,h*.96],[r*1.03,h*.975],[r*1.03,h],[r*.97,h],[r*.85,h*.45],[r*.74,.022],[0,.022]],1,1,c,36);
     const p=[],e=V(cos(a),0,sin(a)),f=V(-sin(a),0,cos(a));for(let i=0;i<=20;i++){const t=i/20*PI;p.push(V(x,h*.95+sin(t)*r*.28,z).addScaledVector(e,cos(t)*r*1.04).addScaledVector(f,sin(t)*r*.98))}steel.tube(p,p.map(()=>.0035),6);
     const m=p[10],m0=p[9],m1=p[11];wood.tube([m0,m,m1],[.011,.012,.011],10,1,()=>[.7,.55,.4]);for(const s of[-1,1])steel.box(x+s*e.x*r*1.0-.012,x+s*e.x*r*1.0+.012,h*.86,h*.99,z+s*e.z*r*1.0-.012,z+s*e.z*r*1.0+.012,1)};
-  pail(steel,-3.62,-7.42,.155,.29,[1,1,1],.35);pail(cer,-3.92,-7.08,.15,.28,[.025,.10,.27],2.6);col(-4.08,X1,0,.5,-7.58,ZB);
+  pail(steel,-3.57,-7.74,.155,.29,[1,1,1],1.4);pail(cer,-3.57,-8.07,.15,.28,[.025,.10,.27],1.75);col(-3.73,X1,0,.5,-8.23,-7.58);
   // ---- 右牆：放花灑的層板、機器人充電座 ----
   wood.box(X1-.27,X1,.775,.8,-8.2,-7.56,1.5,[.95,.88,.78]);for(const z of[-8.1,-7.66]){metal.box(X1-.22,X1,.755,.775,z-.01,z+.01,1);metal.box(X1-.02,X1,.6,.775,z-.01,z+.01,1)}col(X1-.27,X1,.7,.82,-8.2,-7.56);
   inner.box(X1-.08,X1,1.06,1.56,-8.65,-8.35,1,[.5,.5,.48]);metal.box(X1-.084,X1-.08,1.2,1.44,-8.59,-8.41,1);for(const k of[-1,1])steel.box(X1-.1,X1-.08,1.29,1.35,-8.5+k*.022-.006,-8.5+k*.022+.006,1);

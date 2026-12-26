@@ -53,10 +53,11 @@ kbd{font:inherit;opacity:.65;margin-right:7px}
 .touch #hud>*{pointer-events:auto}.touch #menu{display:block}.touch #views,.touch #opt{display:none}
 .touch #hud.open{overflow-y:auto}.touch #hud.open #views,.touch #hud.open #opt{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%}
 .touch:has(#hud.open) :is(#run,.ud){display:none}.touch #views button:last-child:nth-child(odd){grid-column:1/-1}
-@media(max-height:480px){.touch #hud.open{width:min(450px,100%)}.touch #hud.open #views{grid-template-columns:repeat(3,1fr)}.touch #views button:last-child:nth-child(odd){grid-column:auto}.touch #hud.open #opt{grid-template-columns:repeat(4,1fr)}.touch #hud.open #opt button{padding:0 4px}}
+@media(max-height:480px){.touch #hud.open{width:min(450px,100%)}.touch #hud.open #views{grid-template-columns:repeat(3,1fr)}.touch #views button:last-child:nth-child(odd){grid-column:auto}.touch #hud.open #opt{grid-template-columns:repeat(4,1fr)}.touch #hud.open #opt button{padding:0 2px;font-size:13px;white-space:nowrap}.touch #hud.open{padding-bottom:calc(8px + env(safe-area-inset-bottom))}.touch #hud.open button{min-height:40px}}
 .touch #hud.open button{background:rgba(14,22,14,.82)}.touch #hud.open #views button[aria-pressed=true]{background:var(--leaf)}
 #wx{position:fixed;left:calc(16px + env(safe-area-inset-left));top:calc(14px + env(safe-area-inset-top));display:none;gap:10px;align-items:baseline;padding:7px 12px;border-radius:4px;background:var(--sh);font-size:15px;max-width:calc(100% - 130px);flex-wrap:wrap}.play #wx{display:flex}#wx b{font-weight:600;font-variant-numeric:tabular-nums}#wx a{font-size:12px;color:var(--dim);text-decoration:none}#wx a:hover{text-decoration:underline}#hud.off~#wx,.touch #hud.open~#wx{visibility:hidden}#hud button:disabled{opacity:.5;cursor:default}
 #hold{position:fixed;left:50%;top:58%;transform:translateX(-50%);min-height:44px;padding:0 16px;border:0;border-radius:4px;background:var(--sh);color:var(--ink);font:inherit;font-size:15px;cursor:pointer}#hold[hidden],body:not(.play) #hold,#hud.off~#hold,.touch #hud.open~#hold{display:none}#hold[aria-pressed=true]{background:var(--leaf);color:#18220f}
+#shut{position:fixed;left:50%;top:calc(58% + 52px);transform:translateX(-50%);min-height:44px;padding:0 16px;border:0;border-radius:4px;background:var(--sh);color:var(--ink);font:inherit;font-size:15px;cursor:pointer}#shut[hidden],body:not(.play) #shut,#hud.off~#shut,.touch #hud.open~#shut{display:none}
 #sit{position:fixed;left:50%;bottom:calc(210px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:10px 16px;border-radius:4px;background:var(--sh);font-size:15px;opacity:0;transition:opacity .4s;pointer-events:none}.touch #sit{bottom:calc(172px + env(safe-area-inset-bottom))}.play.sit #sit{opacity:1}#hud.off~#sit{visibility:hidden}
 @media(max-width:760px){body:not(.touch) #views{flex-wrap:nowrap;overflow-x:auto;width:100%}#views button{flex:none}kbd,#help{display:none}#opt{flex-wrap:wrap}}
 </style>
@@ -75,6 +76,7 @@ kbd{font:inherit;opacity:.65;margin-right:7px}
 <div id="wx"><b></b><span></span><a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></div>
 <div id="sit" role="status"></div>
 <button id="hold" type="button" hidden aria-pressed="false"></button>
+<button id="shut" type="button" hidden></button>
 <div id="joy" aria-hidden="true"><i></i></div>
 <button id="run" type="button" aria-pressed="false">快走</button>
 <button id="up" class="ud" type="button">上升</button>
